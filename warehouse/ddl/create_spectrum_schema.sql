@@ -1,0 +1,35 @@
+-- =============================================================================
+-- Redshift Spectrum External Schema — STRETCH TIER
+-- Allows querying raw Parquet files in S3 directly from Redshift
+-- Requires: Redshift cluster + IAM role with S3 access
+-- =============================================================================
+
+-- Create external schema pointing to S3
+-- CREATE EXTERNAL SCHEMA spectrum_raw
+-- FROM DATA CATALOG
+-- DATABASE 'olist_raw'
+-- IAM_ROLE 'arn:aws:iam::ACCOUNT_ID:role/RedshiftSpectrumRole'
+-- CREATE EXTERNAL DATABASE IF NOT EXISTS;
+
+-- -- External table for raw orders Parquet files
+-- CREATE EXTERNAL TABLE spectrum_raw.orders (
+--     order_id                    VARCHAR(50),
+--     customer_id                 VARCHAR(50),
+--     order_status                VARCHAR(20),
+--     order_purchase_timestamp    TIMESTAMP,
+--     order_approved_at           TIMESTAMP,
+--     order_delivered_carrier_date    TIMESTAMP,
+--     order_delivered_customer_date   TIMESTAMP,
+--     order_estimated_delivery_date   TIMESTAMP,
+--     price                       DECIMAL(10, 2),
+--     freight_value               DECIMAL(10, 2)
+-- )
+-- STORED AS PARQUET
+-- LOCATION 's3://olist-raw/orders/';
+
+-- Usage example:
+-- SELECT order_status, COUNT(*), SUM(price) AS total_revenue
+-- FROM spectrum_raw.orders
+-- WHERE order_purchase_timestamp >= '2018-01-01'
+-- GROUP BY order_status
+-- ORDER BY total_revenue DESC;

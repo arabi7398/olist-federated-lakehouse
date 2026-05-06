@@ -1,0 +1,58 @@
+# Olist Data Engineering Project — .gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.venv/
+venv/
+
+# Environment
+.env
+logs/
+
+# Docker
+docker-compose.override.yml
+
+# Spark
+metastore_db/
+spark-warehouse/
+derby.log
+
+# dbt
+warehouse/dbt_project/target/
+warehouse/dbt_project/dbt_packages/
+warehouse/dbt_project/logs/
+
+# Great Expectations
+great_expectations/uncommitted/
+
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate*
+terraform/.terraform.lock.hcl
+terraform/tfplan
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Agent
+.gemini/
+
+# Spark
+checkpoints/
+
+# Data files (download separately)
+data/*.csv

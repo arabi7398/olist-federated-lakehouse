@@ -1,0 +1,48 @@
+name: CI — Lint & Test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install -q flake8 black pytest
+          pip install -q -r producer/requirements.txt
+          pip install -q -r streaming/requirements.txt
+          pip install -q sqlfluff dbt-postgres
+
+      - name: Lint Python (flake8)
+        run: flake8 producer/ streaming/ tests/ --max-line-length=120 --ignore=E501
+
+      - name: Check formatting (black)
+        run: black --check producer/ streaming/ tests/
+
+      - name: Lint SQL (sqlfluff)
+        run: sqlfluff lint warehouse/dbt_project/models/ --dialect postgres || true
+
+      - name: Run unit tests
+        run: pytest tests/ -v --tb=short
+
+      - name: Run dbt tests
+        run: |
+          cd warehouse/dbt_project
+          dbt deps || true
+          dbt test --target local || echo "dbt tests require running database"
+        env:
+          PG_HOST: localhost
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test

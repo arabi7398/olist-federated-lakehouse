@@ -1,0 +1,38 @@
+groups:
+  - name: olist_pipeline_alerts
+    rules:
+      - alert: KafkaLagHigh
+        expr: kafka_consumer_group_lag > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kafka consumer lag is high (> 1000)"
+          description: "Consumer group {{ $labels.group }} on topic {{ $labels.topic }} has lag {{ $value }}"
+
+      - alert: SparkBatchSlow
+        expr: spark_streaming_batch_duration_seconds > 30
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Spark streaming batch taking > 30s"
+          description: "Batch duration is {{ $value }}s, threshold is 30s"
+
+      - alert: SparkStreamingDown
+        expr: up{job="spark-pushgateway"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Spark streaming job is down"
+          description: "No metrics received from Spark for 2 minutes"
+
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "{{ $labels.instance }} has been unreachable for 2 minutes"

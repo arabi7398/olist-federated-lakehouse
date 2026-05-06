@@ -1,0 +1,35 @@
+{
+  "type": "record",
+  "name": "OlistOrder",
+  "namespace": "com.olist.orders",
+  "doc": "Avro schema for Olist order messages with nested items array",
+  "fields": [
+    {"name": "order_id",                       "type": ["null", "string"], "default": null},
+    {"name": "customer_id",                    "type": ["null", "string"], "default": null},
+    {"name": "order_status",                   "type": ["null", "string"], "default": null},
+    {"name": "order_purchase_timestamp",       "type": ["null", "string"], "default": null},
+    {"name": "order_approved_at",              "type": ["null", "string"], "default": null},
+    {"name": "order_delivered_carrier_date",   "type": ["null", "string"], "default": null},
+    {"name": "order_delivered_customer_date",  "type": ["null", "string"], "default": null},
+    {"name": "order_estimated_delivery_date",  "type": ["null", "string"], "default": null},
+    {
+      "name": "items",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "OrderItem",
+          "fields": [
+            {"name": "order_item_id",       "type": "int",                "default": 0},
+            {"name": "product_id",          "type": ["null", "string"],   "default": null},
+            {"name": "seller_id",           "type": ["null", "string"],   "default": null},
+            {"name": "shipping_limit_date", "type": ["null", "string"],   "default": null},
+            {"name": "price",               "type": "double",             "default": 0.0},
+            {"name": "freight_value",       "type": "double",             "default": 0.0}
+          ]
+        }
+      },
+      "default": []
+    }
+  ]
+}

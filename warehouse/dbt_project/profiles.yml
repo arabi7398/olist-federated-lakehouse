@@ -1,0 +1,22 @@
+olist_warehouse:
+  target: "{{ env_var('DBT_TARGET', 'local') }}"
+  outputs:
+    local:
+      type: postgres
+      host: "{{ env_var('PG_HOST', 'localhost') }}"
+      port: "{{ env_var('PG_PORT', '5432') | as_number }}"
+      user: "{{ env_var('POSTGRES_USER', 'olist_user') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD', 'olist_pass') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'olist') }}"
+      schema: public
+      threads: 4
+
+    aws:
+      type: redshift
+      host: "{{ env_var('REDSHIFT_HOST') }}"
+      port: 5439
+      user: "{{ env_var('REDSHIFT_USER') }}"
+      password: "{{ env_var('REDSHIFT_PASSWORD') }}"
+      dbname: "{{ env_var('REDSHIFT_DB', 'olist') }}"
+      schema: public
+      threads: 4

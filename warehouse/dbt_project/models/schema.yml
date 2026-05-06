@@ -1,0 +1,64 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: public
+    tables:
+      - name: fact_orders
+        description: "Raw fact table populated by PySpark streaming pipeline"
+        columns:
+          - name: order_id
+            tests: [not_null]
+          - name: order_item_id
+            tests: [not_null]
+      - name: dim_customers
+        description: "Customer dimension with SCD Type 2"
+      - name: dim_products
+        description: "Product dimension"
+      - name: dim_sellers
+        description: "Seller dimension"
+      - name: dim_date
+        description: "Date dimension (2016–2020)"
+
+models:
+  - name: stg_orders
+    description: "Cleaned and cast orders from streaming pipeline"
+    columns:
+      - name: order_id
+        tests: [not_null]
+      - name: order_item_id
+        tests: [not_null]
+      - name: order_status
+        tests:
+          - accepted_values:
+              values: ['delivered', 'shipped', 'canceled', 'unavailable',
+                       'invoiced', 'processing', 'created', 'approved']
+      - name: price
+        tests:
+          - not_null
+
+  - name: stg_customers
+    description: "Deduplicated and normalized customers"
+    columns:
+      - name: customer_id
+        tests: [not_null]
+      - name: customer_state
+        tests: [not_null]
+
+  - name: fct_daily_sales
+    description: "Daily sales aggregation by state (incremental)"
+    columns:
+      - name: date_key
+        tests: [not_null]
+      - name: customer_state
+        tests: [not_null]
+      - name: total_revenue
+        tests:
+          - not_null
+      - name: order_count
+        tests:
+          - not_null
+
+    tests:
+      - unique:
+          column_name: "date_key || '-' || customer_state"
