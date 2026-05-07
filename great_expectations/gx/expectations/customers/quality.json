@@ -1,0 +1,29 @@
+{
+  "expectations": [
+    {
+      "id": "a4db5ceb-8708-4b25-92f2-fc2eaa883f11",
+      "kwargs": {
+        "column": "customer_id"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "59666399-550c-474c-8896-e2273944198c",
+      "kwargs": {
+        "column": "customer_state",
+        "regex": "^[A-Z]{2}$"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_match_regex"
+    }
+  ],
+  "id": "7a620bfe-9f51-4c08-9cc7-e73a9598a5cc",
+  "meta": {
+    "great_expectations_version": "1.17.1"
+  },
+  "name": "customers.quality",
+  "notes": null
+}
