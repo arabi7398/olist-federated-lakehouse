@@ -316,6 +316,41 @@ services:
       - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     restart: unless-stopped
 
+  loki:
+    image: grafana/loki:3.0.0
+    container_name: olist-loki
+    profiles: ["monitoring"]
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - loki-data:/tmp/loki
+    restart: unless-stopped
+
+  tempo:
+    image: grafana/tempo:2.4.1
+    container_name: olist-tempo
+    profiles: ["monitoring"]
+    ports:
+      - "3200:3200"
+      - "4317:4317" # OTLP gRPC
+    command: -config.file=/etc/tempo.yaml
+    volumes:
+      - tempo-data:/tmp/tempo
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.3.1
+    container_name: olist-alloy
+    profiles: ["monitoring"]
+    ports:
+      - "12345:12345"
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: run --server.http.listen-addr=0.0.0.0:12345 /etc/alloy/config.alloy
+    restart: unless-stopped
+
   # ═══════════════════════════════════════════════════════════════════════════
   #  ORCHESTRATION PROFILE (docker compose --profile orchestration up -d)
   # ═══════════════════════════════════════════════════════════════════════════
@@ -359,6 +394,23 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  airflow-init:
+    image: apache/airflow:2.7.3
+    container_name: olist-airflow-init
+    profiles: ["orchestration"]
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-olist_user}:${POSTGRES_PASSWORD:-olist_pass}@postgres:5432/airflow
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY:-}
+      _AIRFLOW_DB_UPGRADE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: "admin"
+      _AIRFLOW_WWW_USER_PASSWORD: "admin"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: version
+
   # ═══════════════════════════════════════════════════════════════════════════
   #  LINEAGE PROFILE (docker compose --profile lineage up -d)
   # ═══════════════════════════════════════════════════════════════════════════
@@ -370,6 +422,46 @@ services:
     ports:
       - "5000:5000"   # API
       - "5001:5001"   # UI
+    restart: unless-stopped
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  LAKEHOUSE PROFILE (docker compose --profile lakehouse up -d)
+  # ═══════════════════════════════════════════════════════════════════════════
+
+  debezium:
+    image: debezium/connect:2.4
+    container_name: olist-debezium
+    profiles: ["lakehouse"]
+    ports:
+      - "8083:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: 1
+      CONFIG_STORAGE_TOPIC: my_connect_configs
+      OFFSET_STORAGE_TOPIC: my_connect_offsets
+      STATUS_STORAGE_TOPIC: my_connect_statuses
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:23.8
+    container_name: olist-clickhouse
+    profiles: ["lakehouse"]
+    ports:
+      - "8123:8123"
+      - "9009:9000"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    restart: unless-stopped
+
+  trino:
+    image: trinodb/trino:435
+    container_name: olist-trino
+    profiles: ["lakehouse"]
+    ports:
+      - "8084:8080"
     restart: unless-stopped
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -385,3 +477,6 @@ volumes:
   prometheus-data:
   grafana-data:
   airflow-logs:
+  loki-data:
+  tempo-data:
+  clickhouse-data:
