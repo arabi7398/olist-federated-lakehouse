@@ -17,6 +17,8 @@
 4. **Kafka Topics** - Every topic must have a corresponding dead-letter queue (DLQ) topic with `.dlq` suffix and 7-day retention.
 5. **Terminal Safety** - Never run destructive commands (`kubectl apply`, `terraform apply`, `docker compose down -v`) without approval.
 6. **Docker Images** - All Docker images must use explicit tags. Refer to `docker_versions.env` for approved images. Never use `latest` without explicit approval. If an image is not listed, ask before adding.
+7. **Git Flow** - Always open GitHub Issues for tracking work, and push changes via Pull Requests instead of committing directly to the `main` branch.
+8. **Startup Protocol** - At the start of the project or before beginning a new development phase, always verify the container stack startup and execute a full end-to-end demo of the pipeline to ensure a baseline working state.
 
 ## Scripting Rules (PowerShell / Windows)
 1. **ASCII-Only in Scripts** - NEVER use Unicode decorative characters (em-dashes, arrows, checkmarks, box-drawing, emojis) inside `.ps1` files. PowerShell on Windows mangles non-ASCII when saved/loaded across encodings. Use plain ASCII alternatives: `--` for dashes, `->` for arrows, `[OK]` for checkmarks, `=` for horizontal rules.
