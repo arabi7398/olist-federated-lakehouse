@@ -1,0 +1,22 @@
+{
+  "data": {
+    "asset": {
+      "id": "260947f5-f7e9-4c41-80e7-c6e91ebca8ec",
+      "name": "stg_customers"
+    },
+    "batch_definition": {
+      "id": "9bd1229c-6732-4547-a2fa-43b006b8ec6f",
+      "name": "whole_table"
+    },
+    "datasource": {
+      "id": "4fc639a8-8855-4eb2-a326-a7c54c6838af",
+      "name": "olist_postgres"
+    }
+  },
+  "id": "b75048d2-8912-49bd-8065-b41acec304a1",
+  "name": "validate_customers",
+  "suite": {
+    "id": "7a620bfe-9f51-4c08-9cc7-e73a9598a5cc",
+    "name": "customers.quality"
+  }
+}

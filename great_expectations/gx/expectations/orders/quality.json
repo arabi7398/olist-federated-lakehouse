@@ -1,0 +1,47 @@
+{
+  "expectations": [
+    {
+      "id": "b4216585-efd6-46d6-af5a-40b10c0c710f",
+      "kwargs": {
+        "column": "order_id"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "b9409955-0456-4a20-9dbd-721175f8ec17",
+      "kwargs": {
+        "column": "order_status",
+        "value_set": [
+          "delivered",
+          "shipped",
+          "canceled",
+          "invoiced",
+          "processing",
+          "approved",
+          "unavailable"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_set"
+    },
+    {
+      "id": "6680c21e-862a-48ab-8011-7feee41a516f",
+      "kwargs": {
+        "column": "price",
+        "min_value": 0.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    }
+  ],
+  "id": "ceed99e9-52fe-49b6-8cab-c12517fa4683",
+  "meta": {
+    "great_expectations_version": "1.17.1"
+  },
+  "name": "orders.quality",
+  "notes": null
+}
