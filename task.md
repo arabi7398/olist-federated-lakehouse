@@ -1,37 +1,61 @@
-# Project Testing Checklist
+# V2 Enhancement Task List
 
-## 1. Data Setup
-- [x] Create `data/` directory
-- [x] Download/generate Olist Brazilian E-Commerce dataset (6 CSV files)
-- [x] Ensure all required [.csv](file:///C:/Users/Omar%20Aly/Downloads/DPro/data/olist_orders_dataset.csv) files are present in `data/`
+- [x] **Phase 6: V2 Federated Lakehouse Execution**
+  - [x] **Data Federation (Trino)**
+    - [x] Configure Trino catalog for PostgreSQL
+    - [x] Configure Trino catalog for ClickHouse
+    - [x] Configure Trino catalog for Iceberg
+    - [x] Configure Trino catalog for SQL Server & MongoDB
+    - [x] Run sample federated query across 5+ sources
+  - [x] **CDC Pipeline (Debezium/PeerDB)**
+    - [x] Setup Debezium SQL Server Connector
+    - [x] Setup Debezium MongoDB Connector
+    - [x] Verify CDC events in Kafka topics
+    - [x] Implement ClickHouse Materialized Views for real-time sync
+  - [x] **Lakehouse Storage (Iceberg)**
+    - [x] Configure Iceberg REST catalog for Trino
+    - [x] Verify Iceberg table metadata and snapshots
 
-## 2. Core Stack Initialization
-- [x] Run `docker compose up -d` to bring up core services
-  - [x] Podman machine running
-  - [x] `DOCKER_HOST` configured (`npipe:////./pipe/podman-machine-default`)
-  - [x] Producer image builds successfully
-  - [x] **Fix Spark Dockerfile** — switched to `apache/spark:3.4.1`
-  - [x] Update [VERSIONS.md](file:///C:/Users/Omar%20Aly/Downloads/DPro/VERSIONS.md) with new Spark image
-  - [x] Successfully run `docker compose up -d`
-- [x] Verify container health (`docker compose ps`)
-- [x] Verify Kafka topics (`olist.orders`, `olist.orders.dlq`)
-- [x] Verify MinIO buckets (`olist-raw`, `olist-checkpoints`)
-- [x] Verify SQL Server & MongoDB initialization script outputs
+- [ ] **Phase 7: Cloud & Infrastructure Modernization**
+  - [x] **CI/CD Automation**
+    - [x] Setup `deploy_local.yml` (Self-hosted)
+    - [x] Setup `deploy_azure.yml` (Terraform/ArgoCD)
+  - [x] **Infrastructure Modernization (AKS)**
+    - [x] Upgrade Azure Terraform to AKS Cluster
+    - [x] Provision Azure Container Registry (ACR)
+  - [x] **GitOps Implementation**
+    - [x] Create ArgoCD Application manifest
+  - [ ] **Modernization Finalization**
+    - [ ] Complete Kustomize manifests for all services
+  - [ ] **Observability Tuning**
+    - [ ] Add Trino JMX metrics to Prometheus
+    - [ ] Create Lakehouse Federation Grafana Dashboard
+  - [ ] **Cloud Orchestration**
+    - [ ] Scale Airflow worker nodes in Azure AKS
 
-## 3. Streaming Logic Verification (Milestone 2)
-- [x] Spin up producer to emit a limited batch of records
-- [x] Monitor PySpark logs for successful joins, aggregations, and quality checks
-- [x] Validate Parquet files in MinIO (`s3a://olist-raw/orders/`)
-- [x] Validate data in PostgreSQL (`fact_orders` table)
+- `[x]` **PC Migration & Bootstrapping**
+  - `[/]` Clone/copy repository to the new PC
+  - `[ ]` Verify Docker/Podman engine configuration (min 16GB RAM assigned)
+  - `[x]` Implement `scripts/start_sequentially.ps1` for layered startup
+  - `[x]` Update Spark `startingOffsets` to `earliest` for data completeness
+  - `[ ]` Run `verify_all_services.ps1` on new PC to ensure green baseline
 
-## 4. Data Warehouse & Transformation (Milestone 3)
-- [x] Setup `~/.dbt/profiles.yml` or ensure local dbt profiles match PostgreSQL connection
-- [x] Run `dbt run` to build staging and mart models
-- [x] Run `dbt test` to ensure data quality meets expectations (13/13 tests passed)
+- `[ ]` **Phase 8: Machine Learning & AI Integration (Native Host)**
+  - `[x]` **Experimental Environment**
+    - `[x]` Deploy JupyterLab & MLflow
+    - `[x]` Create ML folder structure
+  - `[ ]` **Inference & Serving (Llama.cpp)**
+    - `[ ]` Download `llama.cpp` Windows binary and `Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf`
+    - `[ ]` Build `scripts/start_llama_server.ps1` for Vulkan execution
+    - `[ ]` Refactor FastAPI `prediction-api` to proxy requests to host's Llama server
+    - `[ ]` Link AI Predictions to Graduation Portal
+  - `[ ]` **Predictive Modeling**
+    - `[ ]` Train Demand Forecast model on Iceberg (Jupyter)
+    - `[ ]` Register model in MLflow Model Registry
 
-## 5. Monitoring, Orchestration & CI (Milestone 4 & 5)
-- [ ] Bring up extra services (`--profile monitoring --profile orchestration`)
-- [ ] Verify Prometheus/Grafana dashboards
-- [ ] Run test suite (`pytest`)
-- [ ] (Optional) test failure injection via produce-bad
-- [ ] Verify Airflow DAGs and Fernet key configuration
+- [x] **Graduation & Demo Readiness**
+  - [x] Build **Graduation Portal** (`web/index.html`)
+  - [x] Author **Final Project Preparation** PDF (`Final_project_preparation.md`)
+  - [x] Define 15-minute demo script
+  - [x] Apply **15GB** hard memory ceiling to all containers
+  - [x] Create automated demo script (`graduation_demo_auto.ps1`)

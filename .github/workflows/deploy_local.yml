@@ -1,0 +1,26 @@
+name: Local Continuous Deployment
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    name: Deploy to Local Podman
+    runs-on: self-hosted  # Requires a local runner installed on the Windows machine
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Initialize Stack
+        shell: powershell
+        run: |
+          Write-Host "Starting Sequential Deployment..."
+          .\scripts\start_sequentially.ps1
+          
+      - name: Verify Health
+        shell: powershell
+        run: |
+          Write-Host "Running Diagnostics..."
+          .\diagnostics.ps1

@@ -17,6 +17,7 @@
 4. **Kafka Topics** - Every topic must have a corresponding dead-letter queue (DLQ) topic with `.dlq` suffix and 7-day retention.
 5. **Terminal Safety** - Never run destructive commands (`kubectl apply`, `terraform apply`, `docker compose down -v`) without approval.
 6. **Docker Images** - All Docker images must use explicit tags. Refer to `docker_versions.env` for approved images. Never use `latest` without explicit approval. If an image is not listed, ask before adding.
+7. **Azure Budget Control** - For Azure deployments, always include auto-shutdown schedules (e.g., cron jobs in `cloud-init.sh` or Azure DevTest Labs schedules) to protect the $100 budget.
 
 ## Scripting Rules (PowerShell / Windows)
 1. **ASCII-Only in Scripts** - NEVER use Unicode decorative characters (em-dashes `—`, arrows `→`, checkmarks `✓`, box-drawing `─`, emojis) inside `.ps1` files. PowerShell on Windows mangles non-ASCII when saved/loaded across encodings. Use plain ASCII alternatives: `--` for dashes, `->` for arrows, `[OK]` for checkmarks, `=` for horizontal rules.
@@ -24,6 +25,10 @@
 3. **Regex in Arguments** - When using `-split` with a regex pattern, ensure the pattern is the first element in the pipeline expression. Wrap in parentheses if needed: `($line.Trim()) -split '\|\|\|', 2`.
 4. **Encoding on Save** - When rewriting `.ps1` files, always verify encoding is UTF-8 without BOM, or pure ASCII. Never silently convert to UTF-16.
 5. **Test Scripts After Edit** - After modifying any `.ps1` script, always run a syntax check (`powershell -Command "Get-Content <file> | Out-Null"`) before considering the edit complete.
+6. **Reserved Variable Names** - NEVER use `$Args` as a declared parameter name in PowerShell functions. It is a reserved automatic variable containing undeclared arguments. Using it as a parameter leads to empty values. Use `$CommandArgs` instead.
+7. **Nested Shell Quoting** - When invoking `sh -c` via `podman/docker exec`, avoid nesting double quotes. Use single quotes for the inner command string to prevent premature termination of the outer shell string.
+8. **Timezone Awareness** - When filtering logs or runs (like Airflow `list-runs`), avoid injecting local timezone dates (`Get-Date`) if the target system operates in UTC.
+9. **Python Encoding on Windows** - When reading/writing files in Python scripts on Windows (like `add_limits.py`), always specify `encoding='utf-8'` to avoid `UnicodeDecodeError` (default is CP1252).
 
 ## Artifact & State Hygiene
 1. **Single Source of Truth** - `Current_state.md` is the authoritative project status document. When completing a phase, update `Current_state.md` FIRST, then sync `task.md`, `memory_bank/phase_progress.md`, and `brain/context_*.md` to match.
@@ -38,6 +43,11 @@
 4. **Log Separation**: Ensure debugging scripts direct their output properly: maintain a separate file for general script execution logs, and a dedicated distinct file exclusively for error logs.
 5. **No Blind Retries**: Never re-execute a failed command until the root cause of the first failure has been explicitly identified and documented. Diagnose first, fix second, then retry.
 6. **Podman Engine Check** - On Windows, `podman version` (no arguments) returns the help text plus `ERROR: missing command`, causing false negatives. Always check engine health with `podman machine list` or `podman ps` instead of `podman version`.
+7. **Podman Hang/OOM Recovery** - If container creation hangs or multiple core containers inexplicably go into `Error` state under heavy load (20+ containers), it is likely a WSL VM crash. Recover by running `wsl --shutdown` and `podman machine start`.
+8. **Sequential Startup Requirement** - For stacks with >10 containers, NEVER use `docker compose up -d` for the whole stack. Always use a layered startup script (e.g., `scripts/start_sequentially.ps1`) that waits for core database health before starting processing layers.
+9. **Postgres Recovery Guard** - If the host crashes, PostgreSQL may enter a "Recovery Mode" loop. Downstream services (Airflow, Spark) will fail to connect. Restart the Postgres container and wait for an explicit "healthy" status before starting app layers.
+10. **Spark Data Durability** - Always use `startingOffsets: earliest` in `stream_processor.py` to ensure historical messages are processed if the Spark checkpoint is lost or the system crashes during production.
+11. **MinIO Health Checks** - Always use `http://localhost:9000/minio/health/live` for automated health pings. Avoid port 9001 (Console) as it is unreliable for non-authenticated pings.
 
 ## Key Files
 | File | Purpose |
@@ -63,3 +73,11 @@
 | `task.md` showing Phase 2 as blocked | State files not synced after phase completion | Artifact Rule #1-2 (Single Source of Truth) |
 | `podman version` returning help + error | Podman CLI requires subcommand, "version" is treated as arg | Troubleshooting #6 (Podman Engine Check) |
 | `memory_bank/phase_progress.md` stale | Phase 3 completed but progress not updated | Artifact Rule #3 (Memory Bank Updates) |
+| `diagnostics.ps1` empty arguments | PowerShell `$Args` conflict with reserved variable | Scripting Rule #6 (Reserved Variable Names) |
+| `verify_phase4_5.ps1` shell syntax errors | Nested double quotes in `sh -c` | Scripting Rule #7 (Nested Shell Quoting) |
+| Podman machine unresponsive | WSL backend crash under heavy load | Troubleshooting #7 (Podman Hang Recovery) |
+| Airflow DAG stuck queued | DAGs are paused by default in Airflow | Must unpause DAG before triggering |
+| Airflow `list-runs` no data found | `-s` flag used local timezone against Airflow UTC logs | Scripting Rule #8 (Timezone Awareness) |
+| Postgres "Recovery Mode" loops | Sudden OOM/Crash corrupted Postgres state | Troubleshooting Rule #48 (Recovery Guard) |
+| Spark processed 0 messages | `latest` offsets skipped data during startup lag | Troubleshooting Rule #49 (Spark Durability) |
+| Verification script timeouts | 20+ containers fighting for I/O simultaneously | Troubleshooting Rule #47 (Sequential Startup) |

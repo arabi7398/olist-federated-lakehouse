@@ -8,7 +8,7 @@ route:
 receivers:
   - name: "slack-alerts"
     slack_configs:
-      - api_url: "${SLACK_WEBHOOK_URL}"
+      - api_url: "https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX"
         channel: "#olist-pipeline-alerts"
         title: "🚨 {{ .GroupLabels.alertname }}"
         text: "{{ range .Alerts }}{{ .Annotations.description }}\n{{ end }}"

@@ -1,15 +1,36 @@
 # Olist Brazilian E-Commerce — Data Engineering Project
 
-> Enterprise-grade, real-time data pipeline: **Kafka → PySpark → MinIO/S3 → PostgreSQL/Redshift → dbt → Power BI**
+> Enterprise-grade, **Federated Lakehouse** architecture: **Kafka → PySpark → Iceberg/MinIO → Trino → ClickHouse → dbt**
 
 [![CI](https://github.com/YOUR_ORG/DPro/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_ORG/DPro/actions/workflows/ci.yml)
 
 ## Architecture
 
-```
-Python Simulator → Kafka (KRaft) → PySpark Structured Streaming → MinIO/S3 + PostgreSQL/Redshift → dbt → Power BI
-       ↑                 ↑                     ↑                              ↑
-  Airflow DAGs     Great Expectations     Checkpointing               Terraform IaC
+```mermaid
+graph TD
+    subgraph Sources
+        Simulator --> Kafka
+        CDC[Debezium/PeerDB] --> Kafka
+        SQLServer --> CDC
+        MongoDB --> CDC
+    end
+
+    subgraph Processing
+        Kafka --> Spark[PySpark Streaming]
+        Spark --> Iceberg[Iceberg Tables / MinIO]
+        Spark --> PG[PostgreSQL Warehouse]
+    end
+
+    subgraph "Federation & Analytics"
+        Trino --> PG
+        Trino --> ClickHouse[Real-time Analytics]
+        Trino --> Iceberg
+    end
+
+    subgraph Orchestration
+        Airflow --> Spark
+        Kestra --> Trino
+    end
 ```
 
 ## Quick Start

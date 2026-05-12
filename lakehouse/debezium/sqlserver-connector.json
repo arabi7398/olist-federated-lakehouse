@@ -1,0 +1,17 @@
+{
+    "name": "sqlserver-connector",
+    "config": {
+        "connector.class": "io.debezium.connector.sqlserver.SqlServerConnector",
+        "database.hostname": "sqlserver",
+        "database.port": "1433",
+        "database.user": "sa",
+        "database.password": "YourStrong!Passw0rd",
+        "database.names": "olist",
+        "topic.prefix": "cdc_sql",
+        "table.include.list": "dbo.customers,dbo.sellers",
+        "schema.history.internal.kafka.bootstrap.servers": "kafka:29092",
+        "schema.history.internal.kafka.topic": "schema-changes.sqlserver",
+        "database.encrypt": "false",
+        "snapshot.mode": "initial"
+    }
+}

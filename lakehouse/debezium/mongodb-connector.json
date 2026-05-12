@@ -1,0 +1,11 @@
+{
+    "name": "mongodb-connector",
+    "config": {
+        "connector.class": "io.debezium.connector.mongodb.MongoDbConnector",
+        "mongodb.hosts": "mongodb:27017",
+        "mongodb.name": "cdc_mongo",
+        "collection.include.list": "olist.reviews,olist.products",
+        "topic.prefix": "cdc_mongo",
+        "capture.mode": "change_streams_update_full_with_pre_image"
+    }
+}

@@ -56,3 +56,9 @@ checkpoints/
 
 # Data files (download separately)
 data/*.csv
+
+# Diagnostics & Logs
+*.txt
+*.log
+!walkthrough.md
+!final_summary.md

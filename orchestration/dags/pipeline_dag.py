@@ -7,8 +7,13 @@ from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.operators.python import PythonOperator
-from airflow.providers.slack.notifications.slack_webhook import send_slack_webhook_notification
 import requests
+
+
+def _on_failure(context):
+    """Log task failure (Slack provider not installed in base image)."""
+    ti = context.get("task_instance")
+    print(f"ALERT: Pipeline DAG task failed: {ti.task_id if ti else 'unknown'}")
 
 
 default_args = {
@@ -17,10 +22,7 @@ default_args = {
     "email_on_failure": False,
     "retries": 2,
     "retry_delay": timedelta(minutes=5),
-    "on_failure_callback": send_slack_webhook_notification(
-        slack_webhook_conn_id="slack_webhook",
-        text="🚨 Pipeline DAG task failed: {{ task_instance.task_id }}",
-    ),
+    "on_failure_callback": _on_failure,
 }
 
 

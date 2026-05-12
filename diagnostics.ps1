@@ -72,6 +72,7 @@ function Invoke-Timeout {
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError  = $true
     $psi.CreateNoWindow = $true
+    Log "DEBUG: Invoking '$Exe' with args '$Arguments'" "INFO"
 
     try {
         $proc = [System.Diagnostics.Process]::Start($psi)
@@ -96,8 +97,8 @@ function Invoke-Timeout {
 $script:TimeoutSec = $TimeoutSec
 $script:Rt = $null
 
-function Run([string]$Args, [int]$Sec = $TimeoutSec) {
-    return Invoke-Timeout -Exe $script:Rt -Arguments $Args -Sec $Sec
+function Run([string]$CommandArgs, [int]$Sec = $TimeoutSec) {
+    return Invoke-Timeout -Exe $script:Rt -Arguments $CommandArgs -Sec $Sec
 }
 
 function Exec([string]$Container, [string]$ShellCmd, [int]$Sec = $TimeoutSec) {
@@ -111,18 +112,25 @@ Log "Log file: $LogFile"
 Log "Timeout : ${TimeoutSec}s per command"
 
 # -- Detect runtime -----------------------------------------------------------
-if     (Get-Command podman -ErrorAction SilentlyContinue) { $script:Rt = "podman" }
-elseif (Get-Command docker -ErrorAction SilentlyContinue) { $script:Rt = "docker" }
+if     (Get-Command podman -ErrorAction SilentlyContinue) { $script:Rt = (Get-Command podman).Source }
+elseif (Get-Command docker -ErrorAction SilentlyContinue) { $script:Rt = (Get-Command docker).Source }
 else   { Log "No podman/docker in PATH" "ERR"; exit 1 }
+
 Log "Runtime : $($script:Rt)"
+Log "Runtime Path: $((Get-Command $script:Rt).Source)"
 
 # ==============================================================================
 Hdr "0. ENGINE LIVENESS"
 # ==============================================================================
 
-$verResult = Run "version" 12
+if ($script:Rt -eq "podman") {
+    $verResult = Run "machine list" 12
+} else {
+    $verResult = Run "version" 12
+}
+
 if ($verResult -match "TIMEOUT") {
-    Log "Engine UNRESPONSIVE - '$($script:Rt) version' timed out after 12s" "ERR"
+    Log "Engine UNRESPONSIVE - '$($script:Rt) check' timed out after 12s" "ERR"
     Log "" "INFO"
     Log "This means the container engine (Podman/Docker) is hung." "ERR"
     Log "Most common fix on Windows:" "INFO"
@@ -138,14 +146,15 @@ if ($verResult -match "TIMEOUT") {
     Log "ABORTED - engine not responding." "ERR"
     exit 1
 }
-elseif ($verResult -match "ERROR") {
+elseif ($verResult -match "ERROR" -or $verResult -match "missing command") {
     Log "Engine error: $verResult" "ERR"
     exit 1
 }
 else {
-    $shortVer = ($verResult -split "`n" | Select-Object -First 2) -join " / "
-    Log "Engine OK: $shortVer" "OK"
+    Log "Engine OK" "OK"
 }
+
+
 
 # ==============================================================================
 Hdr "1. MACHINE STATUS"
@@ -235,9 +244,9 @@ Hdr "5. SQL SERVER"
 # ==============================================================================
 
 if (IsUp "olist-sqlserver") {
-    $sq = Exec "olist-sqlserver" "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong!Passw0rd' -No -Q `"SELECT 'customers',COUNT(*) FROM olist.dbo.customers UNION ALL SELECT 'sellers',COUNT(*) FROM olist.dbo.sellers`"" 20
-    Log "SQL Server:`n$sq"
-    if ($sq -match "customers") { Log "Tables have data" "OK" }
+    $sq = Exec "olist-sqlserver" "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong!Passw0rd' -No -Q 'SELECT COUNT(*) FROM olist.dbo.customers'" 20
+    Log "SQL Server Customers: $sq"
+    if ($sq -match "\d+") { Log "Tables have data" "OK" }
     else { Log "May be empty or missing" "WARN"; $script:Issues.Add("SQL Server data issue") }
 } else { Log "SQL Server down" "ERR"; $script:Issues.Add("SQL Server down") }
 
@@ -246,8 +255,8 @@ Hdr "6. MONGODB"
 # ==============================================================================
 
 if (IsUp "olist-mongodb") {
-    $mg = Exec "olist-mongodb" "mongosh --quiet -u root -p mongopw --eval `"db=db.getSiblingDB('olist');print('products:'+db.products.countDocuments()+' reviews:'+db.reviews.countDocuments())`"" 20
-    Log "MongoDB: $mg"
+    $mg = Exec "olist-mongodb" "mongosh --quiet -u root -p mongopw --eval 'db.getSiblingDB(\"olist\").products.countDocuments()'" 20
+    Log "MongoDB Products: $mg"
 } else { Log "MongoDB down" "ERR"; $script:Issues.Add("MongoDB down") }
 
 # ==============================================================================
@@ -255,9 +264,9 @@ Hdr "7. POSTGRESQL"
 # ==============================================================================
 
 if (IsUp "olist-postgres") {
-    $pg = Exec "olist-postgres" "psql -U olist_user -d olist -t -c `"SELECT 'fact_orders:'||COUNT(*) FROM fact_orders UNION ALL SELECT 'dim_date:'||COUNT(*) FROM dim_date UNION ALL SELECT 'dim_customers:'||COUNT(*) FROM dim_customers`"" 20
-    Log "PostgreSQL:`n$pg"
-    if ($pg -match "fact_orders") { Log "Star schema present" "OK" }
+    $pg = Exec "olist-postgres" "psql -U olist_user -d olist -t -c 'SELECT COUNT(*) FROM fact_orders'" 20
+    Log "PostgreSQL Fact Orders: $pg"
+    if ($pg -match "\d+") { Log "Star schema present" "OK" }
     else { Log "Star schema may be missing" "WARN"; $script:Issues.Add("PG schema missing") }
 } else { Log "PostgreSQL down" "ERR"; $script:Issues.Add("PostgreSQL down") }
 

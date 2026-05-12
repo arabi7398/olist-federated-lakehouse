@@ -17,12 +17,12 @@ scrape_configs:
 
   - job_name: "spark-pushgateway"
     static_configs:
-      - targets: ["spark:9091"]
+      - targets: ["pushgateway:9091"]
     honor_labels: true
 
   - job_name: "kafka-jmx"
     static_configs:
-      - targets: ["kafka:9308"]
+      - targets: ["kafka-exporter:9308"]
 
   - job_name: "node-exporter"
     static_configs:

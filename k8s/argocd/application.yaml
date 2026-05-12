@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: olist-lakehouse
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/YOUR_USERNAME/DPro.git # Change this to your repo
+    targetRevision: HEAD
+    path: k8s/overlays/azure
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: olist
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

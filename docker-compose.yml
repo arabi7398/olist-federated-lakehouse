@@ -12,6 +12,11 @@ services:
     image: confluentinc/cp-kafka:7.5.0
     hostname: kafka
     container_name: olist-kafka
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 750M
     ports:
       - "9092:9092"    # External
       - "29092:29092"  # Internal
@@ -43,6 +48,11 @@ services:
     image: confluentinc/cp-schema-registry:7.5.0
     hostname: schema-registry
     container_name: olist-schema-registry
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
     depends_on:
       kafka:
         condition: service_healthy
@@ -63,6 +73,11 @@ services:
   kafka-init:
     image: confluentinc/cp-kafka:7.5.0
     container_name: olist-kafka-init
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
     depends_on:
       kafka:
         condition: service_healthy
@@ -79,6 +94,11 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     hostname: sqlserver
     container_name: olist-sqlserver
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
     ports:
       - "1433:1433"
     environment:
@@ -100,6 +120,11 @@ services:
   sqlserver-init:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: olist-sqlserver-init
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -118,11 +143,16 @@ services:
     image: mongo:6
     hostname: mongodb
     container_name: olist-mongodb
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
     ports:
       - "27017:27017"
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-root}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-mongopw}
+    # environment:
+    #   MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-root}
+    #   MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-mongopw}
     volumes:
       - mongodb-data:/data/db
     healthcheck:
@@ -130,11 +160,17 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    command: ["--replSet", "rs0", "--bind_ip_all"]
     restart: unless-stopped
 
   mongo-express:
     image: mongo-express:latest
     container_name: olist-mongo-express
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 256M
     depends_on:
       mongodb:
         condition: service_healthy
@@ -150,6 +186,11 @@ services:
   mongodb-init:
     image: python:3.11-slim
     container_name: olist-mongodb-init
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 256M
     depends_on:
       mongodb:
         condition: service_healthy
@@ -171,6 +212,11 @@ services:
     image: minio/minio:latest
     hostname: minio
     container_name: olist-minio
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
     ports:
       - "9000:9000"   # API
       - "9001:9001"   # Console
@@ -190,6 +236,11 @@ services:
   minio-init:
     image: minio/mc:latest
     container_name: olist-minio-init
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 256M
     depends_on:
       minio:
         condition: service_healthy
@@ -203,6 +254,11 @@ services:
     image: postgres:15
     hostname: postgres
     container_name: olist-postgres
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
     ports:
       - "5433:5432"
     environment:
@@ -211,6 +267,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-olist}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./warehouse/ddl/00_create_airflow_db.sql:/docker-entrypoint-initdb.d/00_create_airflow_db.sql:ro
       - ./warehouse/ddl/create_star_schema.sql:/docker-entrypoint-initdb.d/01_star_schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-olist_user} -d ${POSTGRES_DB:-olist}"]
@@ -227,6 +284,11 @@ services:
       dockerfile: Dockerfile
     hostname: spark
     container_name: olist-spark
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
     ports:
       - "4040:4040"   # Spark UI
       - "7077:7077"   # Spark Master
@@ -258,6 +320,11 @@ services:
       dockerfile: ../docker/producer/Dockerfile
     hostname: producer
     container_name: olist-producer
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
     volumes:
       - ./data:/data:ro
       - ./producer:/app:ro
@@ -281,6 +348,11 @@ services:
   prometheus:
     image: prom/prometheus:latest
     container_name: olist-prometheus
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
     profiles: ["monitoring"]
     ports:
       - "9090:9090"
@@ -293,6 +365,11 @@ services:
   grafana:
     image: grafana/grafana:latest
     container_name: olist-grafana
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
     profiles: ["monitoring"]
     ports:
       - "3000:3000"
@@ -309,6 +386,11 @@ services:
   alertmanager:
     image: prom/alertmanager:latest
     container_name: olist-alertmanager
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 128M
     profiles: ["monitoring"]
     ports:
       - "9093:9093"
@@ -319,6 +401,11 @@ services:
   loki:
     image: grafana/loki:3.0.0
     container_name: olist-loki
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
     profiles: ["monitoring"]
     ports:
       - "3100:3100"
@@ -330,18 +417,29 @@ services:
   tempo:
     image: grafana/tempo:2.4.1
     container_name: olist-tempo
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
     profiles: ["monitoring"]
     ports:
       - "3200:3200"
       - "4317:4317" # OTLP gRPC
     command: -config.file=/etc/tempo.yaml
     volumes:
+      - ./monitoring/tempo/tempo.yaml:/etc/tempo.yaml:ro
       - tempo-data:/tmp/tempo
     restart: unless-stopped
 
   alloy:
     image: grafana/alloy:v1.3.1
     container_name: olist-alloy
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
     profiles: ["monitoring"]
     ports:
       - "12345:12345"
@@ -351,6 +449,58 @@ services:
     command: run --server.http.listen-addr=0.0.0.0:12345 /etc/alloy/config.alloy
     restart: unless-stopped
 
+  node-exporter:
+    image: ${NODE_EXPORTER_IMAGE:-prom/node-exporter:latest}
+    container_name: olist-node-exporter
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 128M
+    profiles: ["monitoring"]
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.ignored-mount-points=^/(sys|proc|dev|host|etc)($$|/)'
+    restart: unless-stopped
+
+  kafka-exporter:
+    image: ${KAFKA_EXPORTER_IMAGE:-bitnami/kafka-exporter:1.7.0}
+    container_name: olist-kafka-exporter
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 128M
+    profiles: ["monitoring"]
+    ports:
+      - "9308:9308"
+    environment:
+      - KAFKA_SERVERS=kafka:29092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  pushgateway:
+    image: ${PUSHGATEWAY_IMAGE:-prom/pushgateway:latest}
+    container_name: olist-pushgateway
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 128M
+    profiles: ["monitoring"]
+    ports:
+      - "9091:9091"
+    restart: unless-stopped
+
   # ═══════════════════════════════════════════════════════════════════════════
   #  ORCHESTRATION PROFILE (docker compose --profile orchestration up -d)
   # ═══════════════════════════════════════════════════════════════════════════
@@ -358,6 +508,11 @@ services:
   airflow-webserver:
     image: apache/airflow:2.7.3
     container_name: olist-airflow-webserver
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
     profiles: ["orchestration"]
     ports:
       - "8080:8080"
@@ -379,6 +534,11 @@ services:
   airflow-scheduler:
     image: apache/airflow:2.7.3
     container_name: olist-airflow-scheduler
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
     profiles: ["orchestration"]
     environment:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
@@ -397,6 +557,11 @@ services:
   airflow-init:
     image: apache/airflow:2.7.3
     container_name: olist-airflow-init
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
     profiles: ["orchestration"]
     environment:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
@@ -418,6 +583,11 @@ services:
   marquez:
     image: marquezproject/marquez:latest
     container_name: olist-marquez
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
     profiles: ["lineage"]
     ports:
       - "5000:5000"   # API
@@ -431,6 +601,11 @@ services:
   debezium:
     image: debezium/connect:2.4
     container_name: olist-debezium
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 750M
     profiles: ["lakehouse"]
     ports:
       - "8083:8083"
@@ -448,6 +623,11 @@ services:
   clickhouse:
     image: clickhouse/clickhouse-server:23.8
     container_name: olist-clickhouse
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 750M
     profiles: ["lakehouse"]
     ports:
       - "8123:8123"
@@ -459,10 +639,142 @@ services:
   trino:
     image: trinodb/trino:435
     container_name: olist-trino
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 750M
     profiles: ["lakehouse"]
     ports:
       - "8084:8080"
+    volumes:
+      - ./lakehouse/trino/catalog:/etc/trino/catalog
     restart: unless-stopped
+
+  peerdb:
+    image: ghcr.io/peerdb-io/peerdb-server:stable-v0.36.19
+    container_name: olist-peerdb
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    profiles: ["lakehouse"]
+    ports:
+      - "3010:3000"
+    restart: unless-stopped
+
+  flink:
+    image: flink:1.18-java11
+    container_name: olist-flink
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 750M
+    profiles: ["lakehouse"]
+    ports:
+      - "8088:8081"
+    environment:
+      - |
+        FLINK_PROPERTIES=
+        jobmanager.rpc.address: flink
+    restart: unless-stopped
+
+  iceberg-rest:
+    image: tabulario/iceberg-rest:latest
+    container_name: olist-iceberg-rest
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    profiles: ["lakehouse"]
+    ports:
+      - "8181:8181"
+    restart: unless-stopped
+
+  kestra:
+    image: kestra/kestra:v0.15.0
+    container_name: olist-kestra
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 750M
+    profiles: ["lakehouse"]
+    ports:
+      - "8085:8080"
+    restart: unless-stopped
+
+  # ── AI/ML Integration ──────────────────────────────────────────────────────────
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.7.1
+    container_name: olist-mlflow
+    ports:
+      - "5000:5000"
+    environment:
+      - MLFLOW_BACKEND_STORE_URI=sqlite:///mlflow.db
+      - MLFLOW_DEFAULT_ARTIFACT_ROOT=s3a://mlflow/artifacts
+      - AWS_ACCESS_KEY_ID=minioadmin
+      - AWS_SECRET_ACCESS_KEY=minioadmin
+      - MLFLOW_S3_ENDPOINT_URL=http://minio:9000
+      - MLFLOW_S3_IGNORE_TLS=true
+    volumes:
+      - mlflow-data:/mlflow
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    profiles: ["ml"]
+    restart: unless-stopped
+    networks:
+      - default
+
+  jupyter:
+    image: olist-jupyter
+    build:
+      context: ./docker/jupyter
+      dockerfile: Dockerfile
+    container_name: olist-jupyter
+    ports:
+      - "8888:8888"
+    environment:
+      - JUPYTER_TOKEN=olist
+      - LD_LIBRARY_PATH=/usr/lib/wsl/lib
+    volumes:
+      - ./ml/notebooks:/home/jovyan/work
+      - jupyter-data:/home/jovyan/.local
+      - /usr/lib/wsl/lib:/usr/lib/wsl/lib:ro
+    devices:
+      - /dev/dxg:/dev/dxg
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2G
+    profiles: ["ml"]
+    restart: unless-stopped
+    networks:
+      - default
+
+  prediction-api:
+    image: tiangolo/uvicorn-gunicorn-fastapi:python3.9
+    container_name: olist-prediction-api
+    ports:
+      - "8000:80"
+    volumes:
+      - ./ml/serving:/app
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    profiles: ["ml"]
+    restart: unless-stopped
+    networks:
+      - default
 
 # ═══════════════════════════════════════════════════════════════════════════
 #  VOLUMES
@@ -480,3 +792,5 @@ volumes:
   loki-data:
   tempo-data:
   clickhouse-data:
+  mlflow-data:
+  jupyter-data:

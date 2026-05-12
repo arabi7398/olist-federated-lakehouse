@@ -1,8 +1,8 @@
 # Olist Data Pipeline -- Full Conversation History
 
-> **Last Updated:** 2026-05-06  
-> **Total Conversations:** 7 (project-related)  
-> **Timeline:** 2026-03-17 -> 2026-05-06
+> **Last Updated:** 2026-05-10  
+> **Total Conversations:** 9 (project-related)  
+> **Timeline:** 2026-03-17 -> 2026-05-10
 
 ---
 
@@ -251,7 +251,56 @@ gantt
         State sync and plan creation     :done, s8, 2026-05-04, 3d
     section Remaining
         Phase 4 monitoring               :         s9, 2026-05-06, 2d
-        Phase 5 CI/orchestration         :         s10, after s9, 1d
         V2 enhancements                  :         s11, after s10, 1d
 ```
+
+---
+
+## Conversation 8: Observability & Orchestration (Phases 4-5)
+**Date:** 2026-05-09  
+**Conversation ID:** `df4d7364-4ef2-4c39-9c8a-23e597e91870`
+
+### What Happened
+- **Goal:** Execute Phases 4 and 5 (Prometheus/Grafana LGTM stack + Airflow Orchestration).
+- Brought up full stack profiles (`--profile monitoring --profile orchestration`).
+- **Resolved WSL/Podman Instability:** Handled multiple instances of Podman/WSL backend crashing under the weight of 22 containers. Recovered using `wsl --shutdown` and `podman machine start`.
+- **Created Walkthrough & Testing Guides:** Added comprehensive deployment instructions and a unified end-to-end testing cheat sheet for the V1 pipeline.
+- **Fixed Airflow DB Init:** Created `00_create_airflow_db.sql` directly inside PostgreSQL since Airflow was crash-looping looking for a non-existent `airflow` database.
+- **Fixed Airflow DAGs:** Removed missing Slack provider dependencies from `pipeline_dag.py`.
+- **Fixed Missing Mounts:** Created missing `orchestration/plugins` directory to resolve compose failures. Added `tempo.yaml` configuration and mount.
+- **Fixed Alertmanager:** Injected dummy URL into `alertmanager.yml` to prevent startup crashes from unresolvable environment variables.
+- **Fixed Testing Script (`verify_phase4_5.ps1`):** 
+  - Rewrote internal `Exec` function to remove nested `sh -c` quotes which were failing on Windows.
+  - Adjusted Airflow `list-runs` CLI flags (`-s` vs `-S` and timezone filtering) to correctly check DAG run status.
+  - Added `airflow dags unpause` before triggering, preventing manual runs from hanging indefinitely in the queue.
+
+### Artifacts Created
+- `walkthrough.md` — Deployment steps for Phase 4 & 5.
+- `V1_Testing_Guide.md` — End-to-end manual validation guide for the whole project.
+- **Full Raw Log Backup:** Saved raw conversation `overview.txt` to `memory_bank/full_conversation_logs/df4d7364-4ef2-4c39-9c8a-23e597e91870_full_log.txt` due to Studio wiping history.
+
+---
+
+## Conversation 9: V2 Federated Lakehouse Enhancement
+**Date:** 2026-05-10  
+**Conversation ID:** `df4d7364-4ef2-4c39-9c8a-23e597e91870` (continued)
+
+### What Happened
+- **Goal:** Execute the V2 Federated Lakehouse plan (CDC, Flink, Iceberg, Trino, Kestra) and prepare for a graduation project demo.
+- **Resource Limits:** Injected hard `cpus` and `memory` limits into all 26+ containers in `docker-compose.yml` to adhere to a strict 13GB memory ceiling, preventing WSL/Podman crashes. Wrote a Python script `add_limits.py` to safely inject these limits across the 500-line YAML file.
+- **V2 Containers Added:** Explicitly appended PeerDB, Flink, Iceberg REST, and Kestra to the `docker-compose.yml` under the `lakehouse` profile.
+- **Graduation Demo Scripts:** Created two scripts to present the project:
+  - `scripts/graduation_demo_auto.ps1`: A highly polished, one-click automated demo that brings up the stack and visually streams logs from Kafka -> PySpark -> PostgreSQL -> Trino.
+  - `scripts/graduation_demo_manual.md`: A manual script with talking points for the graduation jury.
+- **Azure Cloud Deployment ($100 Budget):** Evaluated cloud strategies and created a cost-controlled "Lift and Shift" Terraform architecture for an Azure VM (`Standard_B4ms` with auto-shutdown) instead of expensive PaaS solutions to strictly protect the $100 budget limit.
+- **Artifacts Saved:** Extracted the generated `implementation_plan.md` into the codebase at `memory_bank/plans/implementation_plan_v2_federated_lakehouse.md` for permanent version tracking.
+
+### Artifacts Created
+- `memory_bank/plans/implementation_plan_v2_federated_lakehouse.md`
+- `scripts/add_limits.py`
+- `scripts/graduation_demo_auto.ps1`
+- `scripts/graduation_demo_manual.md`
+- `terraform/azure/main.tf` (and associated variables, outputs, cloud-init)
+- **Full Raw Log Backup v2:** Saved to `memory_bank/full_conversation_logs/df4d7364-4ef2-4c39-9c8a-23e597e91870_full_log_v2.txt`.
+
 

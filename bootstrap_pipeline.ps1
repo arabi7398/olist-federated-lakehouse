@@ -20,7 +20,7 @@ function Log-Output([string]$msg) {
 function Log-Error([string]$msg) {
     $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     $line = "[$timestamp] ERROR: $msg"
-     Write-Host $line -ForegroundColor Red
+    Write-Host $line -ForegroundColor Red
     Add-Content -Path $ErrorFile -Value $line
 }
 
@@ -40,7 +40,8 @@ try {
             if ($status -eq "healthy") {
                 $healthy = $true
                 Log-Output "$container is HEALTHY."
-            } else {
+            }
+            else {
                 Start-Sleep -Seconds 5
                 $retry++
             }
@@ -59,7 +60,8 @@ try {
         if ($check -match "id: 1") {
             $kafkaReady = $true
             Log-Output "Kafka broker is RESPONDING."
-        } else {
+        }
+        else {
             Start-Sleep -Seconds 5
             $kafkaRetry++
         }
@@ -71,7 +73,8 @@ try {
         $exitCode = podman inspect $container --format "{{.State.ExitCode}}"
         if ($exitCode -eq "0") {
             Log-Output "$container completed SUCCESSFULY."
-        } else {
+        }
+        else {
             Log-Error "$container failed with exit code $exitCode."
             podman logs $container 2>> $ErrorFile >> $ErrorFile
         }
@@ -83,11 +86,43 @@ try {
         $state = podman inspect $container --format "{{.State.Status}}"
         if ($state -eq "running") {
             Log-Output "$container is RUNNING."
-        } else {
+        }
+        else {
             Log-Error "$container is NOT running (State: $state)."
             podman logs $container 2>> $ErrorFile >> $ErrorFile
         }
     }
+
+}
+catch {
+    Log-Error "Unexpected failure in bootstrap script: $($_.Exception.Message)"
+}
+
+Log-Output "Bootstrap Script Completed. Review logs for any highlighted errors."
+$InitContainers = @("olist-kafka-init", "olist-sqlserver-init", "olist-mongodb-init", "olist-minio-init")
+foreach ($container in $InitContainers) {
+    $exitCode = podman inspect $container --format "{{.State.ExitCode}}"
+    if ($exitCode -eq "0") {
+        Log-Output "$container completed SUCCESSFULY."
+    }
+    else {
+        Log-Error "$container failed with exit code $exitCode."
+        podman logs $container 2>> $ErrorFile >> $ErrorFile
+    }
+}
+
+# 4. Final check for Dependent Services
+$DepContainers = @("olist-schema-registry", "olist-producer", "olist-spark")
+foreach ($container in $DepContainers) {
+    $state = podman inspect $container --format "{{.State.Status}}"
+    if ($state -eq "running") {
+        Log-Output "$container is RUNNING."
+    }
+    else {
+        Log-Error "$container is NOT running (State: $state)."
+        podman logs $container 2>> $ErrorFile >> $ErrorFile
+    }
+}
 
 } catch {
     Log-Error "Unexpected failure in bootstrap script: $($_.Exception.Message)"

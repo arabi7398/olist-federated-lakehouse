@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Olist Lakehouse | Graduation Portal</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="glass-container">
+        <header>
+            <div class="logo">
+                <span class="highlight">Olist</span> Federated Lakehouse
+            </div>
+            <div class="status-badge">
+                <span class="pulse"></span> System Live
+            </div>
+        </header>
+
+        <main>
+            <section class="hero">
+                <h1>Data Modernization <span class="gradient-text">Graduation Demo</span></h1>
+                <p>Seamlessly bridging SQL, NoSQL, and Lakehouse architectures.</p>
+            </section>
+
+            <div class="grid">
+                <!-- Analytics Card -->
+                <div class="card" id="grafana-card">
+                    <div class="card-icon">📊</div>
+                    <h3>Real-Time Analytics</h3>
+                    <p>Live KPI dashboards from ClickHouse.</p>
+                    <a href="http://localhost:3000" target="_blank" class="btn">Open Grafana</a>
+                </div>
+
+                <!-- Orchestration Card -->
+                <div class="card" id="airflow-card">
+                    <div class="card-icon">⚙️</div>
+                    <h3>Workflow Ops</h3>
+                    <p>Orchestration & Data Pipeline health.</p>
+                    <a href="http://localhost:8080" target="_blank" class="btn">Open Airflow</a>
+                </div>
+
+                <!-- Federation Card -->
+                <div class="card" id="trino-card">
+                    <div class="card-icon">🌀</div>
+                    <h3>Query Federation</h3>
+                    <p>Unified SQL Gateway (Trino UI).</p>
+                    <a href="http://localhost:8088" target="_blank" class="btn">Open Trino</a>
+                </div>
+
+                <!-- AI Prediction Card -->
+                <div class="card" id="ai-card">
+                    <div class="card-icon">🧠</div>
+                    <h3>AI Predictions</h3>
+                    <p>Demand Forecasting & Sentiment Analysis.</p>
+                    <a href="http://localhost:8000" target="_blank" class="btn">Predict API</a>
+                </div>
+
+                <!-- Storage Card -->
+                <div class="card" id="minio-card">
+                    <div class="card-icon">📦</div>
+                    <h3>Object Storage</h3>
+                    <p>MinIO / S3 Lakehouse Explorer.</p>
+                    <a href="http://localhost:9001" target="_blank" class="btn">Open MinIO</a>
+                </div>
+            </div>
+
+            <section class="live-demo">
+                <h3>Federated Demo Query</h3>
+                <pre><code>SELECT * FROM clickhouse.default.live_daily_orders;</code></pre>
+            </section>
+        </main>
+
+        <footer>
+            <p>&copy; 2026 Omar Aly - Data Engineering Graduation Project</p>
+        </footer>
+    </div>
+</body>
+</html>
