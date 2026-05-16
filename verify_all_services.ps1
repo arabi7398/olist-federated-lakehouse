@@ -72,7 +72,9 @@ $endpoints = @{
 foreach ($key in $endpoints.Keys) {
     $url = $endpoints[$key]
     try {
-        $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5 -ErrorAction SilentlyContinue
+        # Increased timeout for laggy environments
+        $timeout = if ($key -eq "Airflow Web UI") { 15 } else { 10 }
+        $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec $timeout -ErrorAction SilentlyContinue
         if ($response.StatusCode -eq 200) {
             Write-OK "$($key) is ACCESSIBLE ($($url))"
         } else {
@@ -87,24 +89,33 @@ Write-Header "4. DATA FLOW (POSTGRESQL)"
 $OldEAP = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
 Write-Info "Checking fact_orders count..."
-$pgCount = podman exec olist-postgres sh -c 'psql -U olist_user -d olist -t -c "SELECT COUNT(*) FROM fact_orders;"' 2>$null
+# Capture all output and filter for the numeric part
+$pgRaw = podman exec olist-postgres psql -U olist_user -d olist -t -c "SELECT COUNT(*) FROM fact_orders;" 2>$null
 $ErrorActionPreference = $OldEAP
 
-if ($pgCount -and $pgCount.Trim() -match '\d+' -and [int]$pgCount.Trim() -gt 0) {
-    Write-OK "fact_orders table contains data (Count: $($pgCount.Trim()))"
+# Handle multi-line output by joining and matching
+$pgCount = ($pgRaw | Out-String).Trim()
+if ($pgCount -match '(\d+)') {
+    $count = $matches[1]
+    if ([int]$count -gt 0) {
+        Write-OK "fact_orders table contains data (Count: $($count))"
+    } else {
+        Write-Err "fact_orders table is empty (Count: 0)."
+    }
 } else {
-    Write-Err "fact_orders table is empty or inaccessible."
+    Write-Err "fact_orders table is inaccessible. (Raw: '$($pgCount)')"
 }
 
 Write-Header "5. DATA FLOW (MINIO)"
 $OldEAP = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
 Write-Info "Checking olist-raw bucket for Parquet files..."
-$minioFiles = podman exec olist-minio sh -c 'mc ls local/olist-raw/orders/' 2>$null
+# MinIO server container doesn't have 'mc' by default. Use direct 'ls' on the data directory.
+$minioFiles = podman exec olist-minio ls /data/olist-raw/orders/ 2>$null
 $ErrorActionPreference = $OldEAP
 
 if ($minioFiles) {
-    Write-OK "Parquet files found in MinIO bucket 'olist-raw'"
+    Write-OK "Parquet partitions found in MinIO bucket 'olist-raw'"
 } else {
     Write-Err "No files found in MinIO bucket 'olist-raw'"
 }

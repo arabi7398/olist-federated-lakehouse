@@ -1,61 +1,112 @@
-# V2 Enhancement Task List
+# Olist Federated Lakehouse -- Task List
 
-- [x] **Phase 6: V2 Federated Lakehouse Execution**
-  - [x] **Data Federation (Trino)**
-    - [x] Configure Trino catalog for PostgreSQL
-    - [x] Configure Trino catalog for ClickHouse
-    - [x] Configure Trino catalog for Iceberg
-    - [x] Configure Trino catalog for SQL Server & MongoDB
-    - [x] Run sample federated query across 5+ sources
-  - [x] **CDC Pipeline (Debezium/PeerDB)**
-    - [x] Setup Debezium SQL Server Connector
-    - [x] Setup Debezium MongoDB Connector
-    - [x] Verify CDC events in Kafka topics
-    - [x] Implement ClickHouse Materialized Views for real-time sync
-  - [x] **Lakehouse Storage (Iceberg)**
-    - [x] Configure Iceberg REST catalog for Trino
-    - [x] Verify Iceberg table metadata and snapshots
+> **Last Synced with Current_state.md**: 2026-05-16
+> **Active Focus**: LGTM Stack Functional Testing
+
+---
+
+## Completed Phases
+
+- [x] **Phase 1: Data Setup & Core Stack**
+  - [x] Scaffolding (54+ files, 24 directories)
+  - [x] Mock data (6 CSVs)
+  - [x] Docker Compose (13 services, 3 profiles)
+  - [x] Spark image fix (bitnami -> apache/spark:3.4.1)
+  - [x] All 13 containers healthy
+
+- [x] **Phase 2: Streaming Verification**
+  - [x] Producer emitting nested JSON to Kafka
+  - [x] PySpark consuming, joining, upserting to PostgreSQL
+  - [x] DLQ routing for bad records
+  - [x] MinIO Parquet sink verified
+  - [x] PostgreSQL fact_orders verified
+
+- [x] **Phase 3: dbt Transformations**
+  - [x] dbt-postgres installed, profiles configured (port 5433)
+  - [x] Staging models (stg_customers, stg_orders) validated
+  - [x] Mart models (fct_daily_sales) validated
+  - [x] 13/13 data quality tests passing
+
+- [x] **Phase 4: Monitoring & Observability (Container-Level)**
+  - [x] Prometheus scrape targets active
+  - [x] Grafana health OK, dashboard provisioned
+  - [x] Alertmanager running, 0 active alerts
+  - [x] LGTM containers (Loki/Tempo/Alloy) running
+
+- [x] **Phase 5: CI/CD & Orchestration**
+  - [x] Airflow webserver + scheduler running
+  - [x] DAGs discovered and healthy
+  - [x] CI workflows defined (ci.yml, terraform.yml, dbt_docs.yml)
+
+- [x] **Phase 6: V2 Federated Lakehouse**
+  - [x] Trino federation across 5+ sources
+  - [x] CDC pipelines (Debezium SQL Server + MongoDB)
+  - [x] ClickHouse Materialized Views (600k+ records)
+  - [x] Iceberg REST catalog configured
+  - [x] Resource limits applied to all 26+ containers
+
+- [x] **PC Migration & Bootstrapping**
+  - [x] Repository cloned to new PC (16GB RAM)
+  - [x] Sequential startup script (`start_sequentially.ps1`)
+  - [x] Spark memory increased to 2GB, offsets set to `earliest`
+  - [x] Full baseline verified via `verify_all_services.ps1`
+
+- [x] **Documentation & Graduation Artifacts**
+  - [x] PowerPoint (DEPI template): `Olist_Project_DEPI_Final.pptx`
+  - [x] PDF documentation: `Olist_Project_Documentation.pdf`
+  - [x] Word documentation (Final): `Olist_Project_Documentation_Final.docx`
+  - [x] Graduation Portal: `web/index.html`
+  - [x] Automated demo script: `graduation_demo_auto.ps1`
+
+---
+
+## Active Work
+
+- [/] **LGTM Stack Functional Testing**
+  - [/] Create test plan (implementation_plan.md)
+  - [ ] **Phase 1: Metrics Pipeline**
+    - [ ] Verify Prometheus health and scrape targets
+    - [ ] Confirm Grafana renders Prometheus queries
+    - [ ] Validate Kafka Exporter metrics
+  - [ ] **Phase 2: Logs Pipeline**
+    - [ ] Verify Loki readiness
+    - [ ] Verify Alloy readiness and Docker discovery
+    - [ ] Query container logs in Loki (`{container=~".+"}`)
+    - [ ] Query Loki via Grafana datasource
+  - [ ] **Phase 3: Traces Pipeline**
+    - [ ] Verify Tempo readiness
+    - [ ] Inject synthetic OTLP trace
+    - [ ] Query trace in Tempo by trace ID
+    - [ ] Query Tempo via Grafana datasource
+  - [ ] **Phase 4: Alerting Pipeline**
+    - [ ] Verify Alertmanager health
+    - [ ] Confirm alert rules loaded (4 rules)
+    - [ ] Check rule evaluation state
+  - [ ] **Phase 5: Dashboard Enhancement**
+    - [ ] Add Container Log Volume panel (Loki)
+    - [ ] Add Service Health panel (Prometheus)
+    - [ ] Add Recent Error Logs panel (Loki)
+    - [ ] Add Active Alerts panel (Prometheus)
+  - [ ] Create automated test script (`scripts/test_lgtm_stack.ps1`)
+
+---
+
+## Remaining Phases
 
 - [ ] **Phase 7: Cloud & Infrastructure Modernization**
-  - [x] **CI/CD Automation**
-    - [x] Setup `deploy_local.yml` (Self-hosted)
-    - [x] Setup `deploy_azure.yml` (Terraform/ArgoCD)
-  - [x] **Infrastructure Modernization (AKS)**
-    - [x] Upgrade Azure Terraform to AKS Cluster
-    - [x] Provision Azure Container Registry (ACR)
-  - [x] **GitOps Implementation**
-    - [x] Create ArgoCD Application manifest
-  - [ ] **Modernization Finalization**
-    - [ ] Complete Kustomize manifests for all services
-  - [ ] **Observability Tuning**
-    - [ ] Add Trino JMX metrics to Prometheus
-    - [ ] Create Lakehouse Federation Grafana Dashboard
-  - [ ] **Cloud Orchestration**
-    - [ ] Scale Airflow worker nodes in Azure AKS
+  - [x] CI/CD automation (deploy_local.yml, deploy_azure.yml)
+  - [x] AKS Terraform configuration
+  - [x] ArgoCD application manifest
+  - [x] Helm chart initialized (`charts/olist-lakehouse/`)
+  - [ ] Complete Helm templates for all 26 services
+  - [ ] Execute `terraform apply` for AKS
+  - [ ] First ArgoCD sync to AKS
 
-- `[x]` **PC Migration & Bootstrapping**
-  - `[/]` Clone/copy repository to the new PC
-  - `[ ]` Verify Docker/Podman engine configuration (min 16GB RAM assigned)
-  - `[x]` Implement `scripts/start_sequentially.ps1` for layered startup
-  - `[x]` Update Spark `startingOffsets` to `earliest` for data completeness
-  - `[ ]` Run `verify_all_services.ps1` on new PC to ensure green baseline
-
-- `[ ]` **Phase 8: Machine Learning & AI Integration (Native Host)**
-  - `[x]` **Experimental Environment**
-    - `[x]` Deploy JupyterLab & MLflow
-    - `[x]` Create ML folder structure
-  - `[ ]` **Inference & Serving (Llama.cpp)**
-    - `[ ]` Download `llama.cpp` Windows binary and `Qwen2.5-Coder-3B-Instruct-Q4_K_M.gguf`
-    - `[ ]` Build `scripts/start_llama_server.ps1` for Vulkan execution
-    - `[ ]` Refactor FastAPI `prediction-api` to proxy requests to host's Llama server
-    - `[ ]` Link AI Predictions to Graduation Portal
-  - `[ ]` **Predictive Modeling**
-    - `[ ]` Train Demand Forecast model on Iceberg (Jupyter)
-    - `[ ]` Register model in MLflow Model Registry
-
-- [x] **Graduation & Demo Readiness**
-  - [x] Build **Graduation Portal** (`web/index.html`)
-  - [x] Author **Final Project Preparation** PDF (`Final_project_preparation.md`)
-  - [x] Define 15-minute demo script
-  - [x] Apply **15GB** hard memory ceiling to all containers
-  - [x] Create automated demo script (`graduation_demo_auto.ps1`)
+- [ ] **Phase 8: Machine Learning & AI Integration**
+  - [x] Experimental environment (JupyterLab, MLflow)
+  - [x] ML directory structure created
+  - [ ] Download `llama.cpp` + Qwen2.5 model
+  - [ ] Create `scripts/start_llama_server.ps1`
+  - [ ] Refactor FastAPI prediction-api to proxy to host Llama server
+  - [ ] Train Demand Forecast model (Jupyter)
+  - [ ] Register model in MLflow

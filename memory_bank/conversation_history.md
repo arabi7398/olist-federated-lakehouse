@@ -1,8 +1,8 @@
 # Olist Data Pipeline -- Full Conversation History
 
-> **Last Updated:** 2026-05-10  
-> **Total Conversations:** 9 (project-related)  
-> **Timeline:** 2026-03-17 -> 2026-05-10
+> **Last Updated:** 2026-05-16  
+> **Total Conversations:** 14 (project-related)  
+> **Timeline:** 2026-03-17 -> 2026-05-16
 
 ---
 
@@ -229,33 +229,6 @@
 
 ---
 
-## Timeline Summary
-
-```mermaid
-gantt
-    title Olist Pipeline -- Project Timeline
-    dateFormat YYYY-MM-DD
-    section Scaffolding
-        Project scaffold (54+ files)     :done, s1, 2026-03-17, 1d
-    section Environment
-        First bring-up attempt           :done, s2, 2026-03-18, 2d
-        Spark image fix                  :done, s3, 2026-03-18, 1d
-    section Stabilization
-        Core stack stabilization         :done, s4, 2026-04-03, 2d
-        Diagnostics script               :done, s5, 2026-04-03, 1d
-    section Streaming
-        Phase 2 verification             :done, s6, 2026-04-05, 3d
-    section dbt
-        Phase 3 dbt transformations      :done, s7, 2026-04-11, 4d
-    section Planning
-        State sync and plan creation     :done, s8, 2026-05-04, 3d
-    section Remaining
-        Phase 4 monitoring               :         s9, 2026-05-06, 2d
-        V2 enhancements                  :         s11, after s10, 1d
-```
-
----
-
 ## Conversation 8: Observability & Orchestration (Phases 4-5)
 **Date:** 2026-05-09  
 **Conversation ID:** `df4d7364-4ef2-4c39-9c8a-23e597e91870`
@@ -275,8 +248,8 @@ gantt
   - Added `airflow dags unpause` before triggering, preventing manual runs from hanging indefinitely in the queue.
 
 ### Artifacts Created
-- `walkthrough.md` — Deployment steps for Phase 4 & 5.
-- `V1_Testing_Guide.md` — End-to-end manual validation guide for the whole project.
+- `walkthrough.md` -- Deployment steps for Phase 4 & 5.
+- `V1_Testing_Guide.md` -- End-to-end manual validation guide for the whole project.
 - **Full Raw Log Backup:** Saved raw conversation `overview.txt` to `memory_bank/full_conversation_logs/df4d7364-4ef2-4c39-9c8a-23e597e91870_full_log.txt` due to Studio wiping history.
 
 ---
@@ -302,5 +275,145 @@ gantt
 - `scripts/graduation_demo_manual.md`
 - `terraform/azure/main.tf` (and associated variables, outputs, cloud-init)
 - **Full Raw Log Backup v2:** Saved to `memory_bank/full_conversation_logs/df4d7364-4ef2-4c39-9c8a-23e597e91870_full_log_v2.txt`.
+
+---
+
+## Conversation 10: PC Migration & Stack Stabilization
+**Date:** 2026-05-12  
+**Conversation ID:** `19a6ef7e-0975-4e87-81c1-99c34e9d04f3`
+
+### What Happened
+- **Goal:** Stabilize and verify the Olist Federated Lakehouse on the new hardware environment after migration.
+- **Sequential Startup:** Implemented and validated `scripts/start_sequentially.ps1` to prevent resource contention and WSL2 crashes during boot.
+- **Spark Stabilization:** Identified and resolved a restart loop by increasing Spark memory limits to 2GB and setting `startingOffsets` to `earliest` for historical data catch-up.
+- **Verification Script Hardening:** Updated `verify_all_services.ps1` with longer timeouts (15s for Airflow) and improved multi-line string parsing for Postgres record counts.
+- **Data Flow Validation:** Confirmed 100+ records in Postgres, 600k+ records in ClickHouse, and Parquet data in MinIO.
+- **Trino Federation Fix:** Resolved cross-container networking issues by updating Trino catalogs to use explicit `olist-` container names.
+- **dbt Verification:** Successfully ran all 13 dbt tests (100% pass) on the new environment.
+
+### Key Decisions Made
+| Decision | Rationale |
+|----------|-----------|
+| Layered Bootstrapping | Prevents I/O and CPU spikes that crash the WSL2 backend |
+| Spark Memory Increase | 1GB was insufficient for the large historical Kafka topic (150k+ messages) |
+| Explicit Container Aliases | Bypasses DNS resolution issues in the Podman bridge network |
+
+### Artifacts Created/Modified
+- [scripts/start_sequentially.ps1](file:///c:/Users/Omar%20Aly/Downloads/DPro/scripts/start_sequentially.ps1) -- Staggered startup logic
+- [verify_all_services.ps1](file:///c:/Users/Omar%20Aly/Downloads/DPro/verify_all_services.ps1) -- Hardened health checks
+- [docker-compose.yml](file:///c:/Users/Omar%20Aly/Downloads/DPro/docker-compose.yml) -- Increased Spark memory
+- [Current_state.md](file:///c:/Users/Omar%20Aly/Downloads/DPro/Current_state.md) -- Updated migration status
+- [implementation_plan_phase8.md](file:///C:/Users/Omar%20Aly/.gemini/antigravity/brain/19a6ef7e-0975-4e87-81c1-99c34e9d04f3/implementation_plan_phase8.md) -- Native AI inference plan
+
+---
+
+## Conversation 11: Documentation Suite & Cloud Planning
+**Date:** 2026-05-12  
+**Conversation ID:** `4888b2c3-feec-41f5-a61b-5cf397a7403f`
+
+### What Happened
+- **Goal:** Generate comprehensive documentation and plan Azure cloud migration.
+- **Stack Verification:** Brought up core + monitoring + ML profiles. Verified all services healthy.
+- **Monitoring Stack Check:** Validated Prometheus targets, Grafana health, Alertmanager status, and LGTM containers at container-health level.
+- **Azure Planning:** Stopped local stack, created Azure AKS deployment plan using Helm + ArgoCD + Terraform.
+- **Helm Chart Init:** Created boilerplate Helm chart at `charts/olist-lakehouse/`.
+- **Documentation Generation:**
+  - PowerPoint (initial + detailed + DEPI template): `Olist_Project_DEPI_Final.pptx`
+  - PDF documentation: `Olist_Project_Documentation.pdf`
+  - Word documentation (V1 -> V2 -> V3 -> Final): `Olist_Project_Documentation_Final.docx`
+  - Added V1 vs V2 architecture comparison, component evolution, security hardening, future roadmap.
+- **Last Action:** Fixing DEPI PowerPoint content alignment (conversation ended mid-execution).
+
+### Key Decisions Made
+| Decision | Rationale |
+|----------|-----------|
+| Helm over Kustomize | More robust template management for 26+ services |
+| DEPI Template | Official branding for graduation submission |
+| Comprehensive docs | Word, PDF, PPTX trio for different submission needs |
+
+### Artifacts Created
+- `scripts/generate_pptx.py`, `scripts/generate_pdf_docs.py`, `scripts/generate_word_docs.py`
+- `Olist_Project_DEPI_Final.pptx`, `Olist_Project_Documentation.pdf`, `Olist_Project_Documentation_Final.docx`
+- `charts/olist-lakehouse/` (Helm chart boilerplate)
+- `docs/presentation_outline.md`
+
+---
+
+## Conversation 12: Project Description
+**Date:** 2026-05-13  
+**Conversation ID:** `6615f15a-e8d5-4300-b501-b432b4831a39`
+
+### What Happened
+- **Goal:** Write a brief description of the project.
+- Generated a comprehensive project description covering the Federated Lakehouse architecture, core components (Kafka, Spark, Trino, ClickHouse), and the AI integration layer.
+
+---
+
+## Conversation 13: LGTM Testing Gap Analysis
+**Date:** 2026-05-16  
+**Conversation ID:** `b1e2ffec-a3a4-43c8-80d5-b034466949d7`
+
+### What Happened
+- **Goal:** Resume project and identify next actions.
+- **Gap Identified:** Discovered that the LGTM observability stack was only container-health verified, never functionally tested:
+  - Loki log ingestion via Alloy -- NOT TESTED
+  - Tempo trace ingestion -- NOT TESTED
+  - Grafana datasource queries for Loki/Tempo -- NOT TESTED
+  - Alert rule evaluation -- NOT TESTED
+- **Phase 4 Downgraded:** Status changed from "Complete" to "Partial (80%)" pending functional LGTM validation.
+- **Test Plan Created:** 5-phase implementation plan covering metrics, logs, traces, alerting, and dashboard enhancement.
+- **RAM Analysis:** Confirmed Core (5.3GB) + Monitoring (1.8GB) = ~7.1GB fits within 16GB RAM with ~3.9GB headroom.
+- **Artifact Sync:** Updated all state files (Current_state.md, task.md, phase_progress.md, conversation_history.md, context snapshot).
+
+### Key Risk Identified
+- **Alloy Docker Socket:** Alloy uses `unix:///var/run/docker.sock` for Docker discovery. On Podman/WSL2, this may not be available, potentially breaking log collection.
+
+---
+
+## Conversation 14: Memory Bank & Artifact Sync
+**Date:** 2026-05-16  
+**Conversation ID:** `b54445dd-7a65-4875-aa29-624698f77857`
+
+### What Happened
+- **Goal:** Full synchronization of all memory bank and artifact files.
+- **walkthrough.md:** Major rewrite -- expanded from Phases 1-3 only (May 6) to full coverage of Phases 1-8, V2 Lakehouse, LGTM observability, documentation suite, cloud planning, and AI/ML layer.
+- **memory_bank/Current_state.md:** Synced with root `Current_state.md` (was a truncated copy missing details).
+- **conversation_history.md:** Fixed structural issues -- removed duplicate Conversation 10, reordered Conversations 8-9-10 chronologically, updated timeline.
+- **phase_progress.md:** Updated timestamps and synced with Current_state.md.
+- **brain/context_20260516.md:** Refreshed with latest session info.
+
+---
+
+## Conversation 15: Observability Completion & Azure Phase 7 Planning
+**Date:** 2026-05-16  
+**Conversation ID:** `b54445dd-7a65-4875-aa29-624698f77857` (Continued)
+
+### What Happened
+- **Goal:** Finalize Phase 4 (Observability) functional testing and plan Phase 7 (Azure Cloud).
+- **Observability (Phase 4) - 100% COMPLETE:**
+  - Replaced bulky sidecar exporters with **Grafana Alloy native scraping** for PostgreSQL, SQL Server, and MongoDB, saving ~300MB RAM.
+  - Enabled `--web.enable-remote-write-receiver` in Prometheus to allow Alloy pushes.
+  - Resolved **MinIO 401 Unauthorized** by enabling public Prometheus auth.
+  - Resolved **MongoDB Ghost State** by initializing the replica set (`rs.initiate()`).
+  - Created a unified 21-panel **"Database & Streaming Overview"** dashboard.
+  - Automated validation: Built `validate_dashboard_panels.py` to programmatically ensure zero blank panels. Final result: **21/21 Panels PASS**.
+- **Cloud Modernization (Phase 7) - Planning 100% COMPLETE:**
+  - Created detailed **Azure Architecture Transition** plan mapping V2 local components to AKS/ACR while preserving S3/JDBC connectivity.
+  - Conducted a **Managed vs. AKS Comparison** with a pro-rated 6-hour cost teardown (AKS: ~$1.50 | Managed: ~$11.71).
+  - Drafted Phase 7 Implementation Plan including **GitHub Actions Auto-Shutdown** to protect the $100 budget.
+- **Maintenance:**
+  - Updated `.gitignore` to ignore MS Office temporary files (`~$*`).
+  - Verified Git remote connection.
+
+### Artifacts Created/Modified
+- `memory_bank/plans/implementation_plan_phase7_cloud_modernization.md`
+- `memory_bank/plans/azure_architecture_transition.md`
+- `memory_bank/plans/managed_vs_aks_comparison.md`
+- `memory_bank/tasks/task_phase7_cloud_modernization.md`
+- `monitoring/grafana/dashboards/db_streaming_overview.json`
+- `scripts/validate_dashboard_panels.py`
+- `scripts/auto_fix_dashboards.py`
+
+---
 
 

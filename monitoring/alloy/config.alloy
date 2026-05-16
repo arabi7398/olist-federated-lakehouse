@@ -40,3 +40,48 @@ otelcol.exporter.otlp "tempo" {
     }
   }
 }
+
+// --- PROMETHEUS REMOTE WRITE ---
+prometheus.remote_write "prom" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}
+
+// --- POSTGRESQL EXPORTER ---
+prometheus.exporter.postgres "olist_db" {
+  data_source_names = ["postgresql://olist_user:olist_pass@postgres:5432/olist?sslmode=disable"]
+}
+prometheus.scrape "postgres" {
+  targets    = prometheus.exporter.postgres.olist_db.targets
+  forward_to = [prometheus.remote_write.prom.receiver]
+  scrape_interval = "15s"
+}
+
+// --- SQL SERVER EXPORTER ---
+prometheus.exporter.mssql "olist_db" {
+  connection_string = "sqlserver://sa:YourStrong!Passw0rd@sqlserver:1433"
+}
+prometheus.scrape "mssql" {
+  targets    = prometheus.exporter.mssql.olist_db.targets
+  forward_to = [prometheus.remote_write.prom.receiver]
+  scrape_interval = "15s"
+}
+
+// --- MONGODB EXPORTER ---
+prometheus.exporter.mongodb "olist_db" {
+  mongodb_uri = "mongodb://mongodb:27017/?directConnection=true"
+}
+prometheus.scrape "mongodb" {
+  targets    = prometheus.exporter.mongodb.olist_db.targets
+  forward_to = [prometheus.remote_write.prom.receiver]
+  scrape_interval = "15s"
+}
+
+// --- MINIO (DATA LAKE) SCRAPING ---
+prometheus.scrape "minio" {
+  targets = [{"__address__" = "minio:9000"}]
+  metrics_path = "/minio/v2/metrics/cluster"
+  forward_to = [prometheus.remote_write.prom.receiver]
+  scrape_interval = "15s"
+}

@@ -43,6 +43,7 @@ terraform/tfplan
 *.swp
 *.swo
 *~
+~$*
 
 # OS
 .DS_Store
