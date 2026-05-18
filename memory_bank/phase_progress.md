@@ -163,21 +163,18 @@ Full synchronization of all memory bank and artifact files:
 
 ---
 
-## Phase 7: Cloud & Infrastructure Modernization -- In Progress (60%)
+## Phase 7: Cloud & Infrastructure Modernization -- In Progress (85%)
 
-> **Status:** Architectural Planning Complete, Awaiting Execution
+> **Status:** Stage 1 (Architecture), Stage 2 (Terraform), and Stage 3 (Helm Templating) Complete. Awaiting `terraform apply`.
 
-- [x] CI/CD Automation (deploy_local.yml, deploy_azure.yml)
-- [x] AKS Terraform configuration (Standard_B4ms nodes)
-- [x] ArgoCD Application manifest
-- [x] Helm chart boilerplate (`charts/olist-lakehouse/`)
-- [x] Graduation Portal (`web/index.html`)
-- [x] **Architectural Planning** (`azure_architecture_transition.md`) -- Documented explicit stateless/stateful V2 mapping to AKS without assuming managed services.
-- [x] **Cost Analysis** (`managed_vs_aks_comparison.md`) -- Completed 6-hour cost teardown proving AKS ($1.50) and Managed ($11.71) both fit the budget.
-- [x] **Implementation Plan** (`implementation_plan_phase7_cloud_modernization.md`) -- Stored locally with Budget control cronjob guardrails.
-- [ ] Complete Helm templates for all 26 services
-- [ ] Execute `terraform apply` for AKS
-- [ ] First live ArgoCD sync
+- [x] **Ultimate Hybrid Architecture** (`ultimate_hybrid_design.md`): AKS + Event Hubs + ADLS + Postgres Flexible + Microsoft Fabric F2 capacity.
+- [x] **Terraform Validation**: `terraform plan` successfully executed 18 resources in `uaenorth` with Budget alerts ($15) and custom NSGs.
+- [x] **Helm GitOps Restructuring**: Restructured local docker-compose into a modular Helm chart (`charts/olist-lakehouse/`).
+- [x] **Strict Resource Limits**: Implemented a hard 11GB memory budget (Spark: 3GB, Airflow: 2GB, SQL: 2GB, Mongo: 1GB, Monitoring: 3GB).
+- [x] **Chart Dependencies**: Configured `Chart.yaml` to pull `kube-prometheus-stack` and `loki-stack` natively to bypass local constraints.
+- [ ] Stage 4: Execute `terraform apply` for AKS
+- [ ] Stage 4: Inject Azure Secret and perform ArgoCD sync
+- [ ] Stage 5: End-to-End Smoke Tests (Airflow, dbt, Fabric Mirroring)
 
 ---
 

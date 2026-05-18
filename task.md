@@ -1,7 +1,7 @@
 # Olist Federated Lakehouse -- Task List
 
-> **Last Synced with Current_state.md**: 2026-05-16
-> **Active Focus**: LGTM Stack Functional Testing
+> **Last Synced with Current_state.md**: 2026-05-17
+> **Active Focus**: Phase 7 Stage 2 Terraform Verification & Stage 3 Execution
 
 ---
 
@@ -27,11 +27,13 @@
   - [x] Mart models (fct_daily_sales) validated
   - [x] 13/13 data quality tests passing
 
-- [x] **Phase 4: Monitoring & Observability (Container-Level)**
-  - [x] Prometheus scrape targets active
-  - [x] Grafana health OK, dashboard provisioned
-  - [x] Alertmanager running, 0 active alerts
-  - [x] LGTM containers (Loki/Tempo/Alloy) running
+- [x] **Phase 4: Monitoring & Observability (Container & Functional)**
+  - [x] Replaced bulky sidecar containers with Grafana Alloy native scraping (saved ~300MB RAM)
+  - [x] Resolved MinIO 401 Unauthorized via public scrape endpoint configuration
+  - [x] Resolved MongoDB replica set health loop by programmatic `rs.initiate()`
+  - [x] Programmatically generated a 6-row, 21-panel master dashboard (`db_streaming_overview.json`)
+  - [x] Built and ran automated panel validator script (`scripts/validate_dashboard_panels.py`) ensuring zero blank panels
+  - [x] 21/21 Dashboard panels successfully verified as passing live PromQL queries
 
 - [x] **Phase 5: CI/CD & Orchestration**
   - [x] Airflow webserver + scheduler running
@@ -62,45 +64,30 @@
 
 ## Active Work
 
-- [/] **LGTM Stack Functional Testing**
-  - [/] Create test plan (implementation_plan.md)
-  - [ ] **Phase 1: Metrics Pipeline**
-    - [ ] Verify Prometheus health and scrape targets
-    - [ ] Confirm Grafana renders Prometheus queries
-    - [ ] Validate Kafka Exporter metrics
-  - [ ] **Phase 2: Logs Pipeline**
-    - [ ] Verify Loki readiness
-    - [ ] Verify Alloy readiness and Docker discovery
-    - [ ] Query container logs in Loki (`{container=~".+"}`)
-    - [ ] Query Loki via Grafana datasource
-  - [ ] **Phase 3: Traces Pipeline**
-    - [ ] Verify Tempo readiness
-    - [ ] Inject synthetic OTLP trace
-    - [ ] Query trace in Tempo by trace ID
-    - [ ] Query Tempo via Grafana datasource
-  - [ ] **Phase 4: Alerting Pipeline**
-    - [ ] Verify Alertmanager health
-    - [ ] Confirm alert rules loaded (4 rules)
-    - [ ] Check rule evaluation state
-  - [ ] **Phase 5: Dashboard Enhancement**
-    - [ ] Add Container Log Volume panel (Loki)
-    - [ ] Add Service Health panel (Prometheus)
-    - [ ] Add Recent Error Logs panel (Loki)
-    - [ ] Add Active Alerts panel (Prometheus)
-  - [ ] Create automated test script (`scripts/test_lgtm_stack.ps1`)
+- [/] **Phase 7: Cloud & Infrastructure Modernization (Hybrid Stack)**
+  - [x] Stage 1: Define "Ultimate Hybrid" architecture mapping ($3.46/6-hr run limit)
+  - [x] Stage 1: Switch to dedicated branch `feature/phase7-azure-hybrid` for all code PR workflows
+  - [x] Stage 2: Upgraded `azurerm` provider block to version `~> 3.116.0` in `main.tf`
+  - [x] Stage 2: Added networking config (Postgres dedicated DB subnet) to `main.tf`
+  - [x] Stage 2: Added Managed PostgreSQL Flexible Server in `main.tf`
+  - [x] Stage 2: Added Managed Azure Event Hubs namespace + hub in `main.tf`
+  - [x] Stage 2: Added Managed ADLS Gen2 storage container in `main.tf`
+  - [x] Stage 2: Added Microsoft Fabric `F2` Capacity resource in `main.tf`
+  - [x] Stage 2: Updated `outputs.tf` to expose clean connection endpoints for the hybrid resources
+  - [x] Stage 2: Run `terraform init -upgrade` to pull new providers
+  - [x] Stage 2: Run `terraform plan` to execute dry-run audit
+  - [x] Stage 3: Restructure `values.yaml` and `Chart.yaml` (monitoring dependencies)
+  - [x] Stage 3: Convert `init_sqlserver.sql` and `init_mongodb.py` to Kubernetes ConfigMaps
+  - [x] Stage 3: Create `core` profile templates (Schema Registry, SQL Server, MongoDB, Spark, Producer)
+  - [x] Stage 3: Create `orchestration` profile templates (Airflow LocalExecutor, dbt CronJob)
+  - [x] Stage 3: Run `helm lint` and `helm template` to verify rendering
+  - [ ] Stage 3: Execute `terraform apply` for Azure resources
+  - [ ] Stage 3: Inject Azure Secret and perform GitOps Sync via ArgoCD on AKS
+  - [ ] Stage 3: Compile detailed Graduation Documentation for the presentation jury
 
 ---
 
 ## Remaining Phases
-
-- [ ] **Phase 7: Cloud & Infrastructure Modernization**
-  - [x] CI/CD automation (deploy_local.yml, deploy_azure.yml)
-  - [x] AKS Terraform configuration
-  - [x] ArgoCD application manifest
-  - [x] Helm chart initialized (`charts/olist-lakehouse/`)
-  - [ ] Complete Helm templates for all 26 services
-  - [ ] Execute `terraform apply` for AKS
-  - [ ] First ArgoCD sync to AKS
 
 - [ ] **Phase 8: Machine Learning & AI Integration**
   - [x] Experimental environment (JupyterLab, MLflow)

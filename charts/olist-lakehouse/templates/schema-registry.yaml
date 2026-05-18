@@ -1,0 +1,62 @@
+{{- if .Values.profiles.core.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-schema-registry
+  labels:
+    app: olist-schema-registry
+spec:
+  replicas: {{ .Values.core.schemaRegistry.replicas }}
+  selector:
+    matchLabels:
+      app: olist-schema-registry
+  template:
+    metadata:
+      labels:
+        app: olist-schema-registry
+    spec:
+      containers:
+        - name: schema-registry
+          image: {{ .Values.core.schemaRegistry.image }}
+          ports:
+            - containerPort: 8081
+          env:
+            - name: SCHEMA_REGISTRY_HOST_NAME
+              value: "olist-schema-registry"
+            - name: SCHEMA_REGISTRY_LISTENERS
+              value: "http://0.0.0.0:8081"
+            # Azure Event Hubs Kafka endpoints
+            - name: SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS
+              value: "SASL_SSL://{{ .Values.azure.eventHubsNamespace }}:9093"
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SECURITY_PROTOCOL
+              value: "SASL_SSL"
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SASL_MECHANISM
+              value: "PLAIN"
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SASL_JAAS_CONFIG
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: EVENT_HUBS_JAAS_CONFIG
+          resources:
+            requests:
+              memory: {{ .Values.core.schemaRegistry.resources.requests.memory }}
+              cpu: {{ .Values.core.schemaRegistry.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.core.schemaRegistry.resources.limits.memory }}
+              cpu: {{ .Values.core.schemaRegistry.resources.limits.cpu }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-schema-registry
+  labels:
+    app: olist-schema-registry
+spec:
+  ports:
+    - port: 8081
+      targetPort: 8081
+  selector:
+    app: olist-schema-registry
+  type: ClusterIP
+{{- end }}

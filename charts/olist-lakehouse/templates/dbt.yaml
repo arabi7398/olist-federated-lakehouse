@@ -1,0 +1,44 @@
+{{- if .Values.profiles.orchestration.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: olist-dbt-cronjob
+  labels:
+    app: olist-dbt
+spec:
+  schedule: {{ .Values.orchestration.dbt.schedule | quote }}
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: olist-dbt
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: dbt
+              image: {{ .Values.orchestration.dbt.image }}
+              command: ["dbt", "run", "--profiles-dir", ".", "--project-dir", "."]
+              env:
+                - name: POSTGRES_FQDN
+                  value: {{ .Values.azure.postgresFqdn }}
+                - name: POSTGRES_DB
+                  value: {{ .Values.azure.postgresDbName }}
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.azure.secretName }}
+                      key: POSTGRES_USER
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.azure.secretName }}
+                      key: POSTGRES_PASSWORD
+              resources:
+                requests:
+                  memory: {{ .Values.orchestration.dbt.resources.requests.memory }}
+                  cpu: {{ .Values.orchestration.dbt.resources.requests.cpu }}
+                limits:
+                  memory: {{ .Values.orchestration.dbt.resources.limits.memory }}
+                  cpu: {{ .Values.orchestration.dbt.resources.limits.cpu }}
+{{- end }}

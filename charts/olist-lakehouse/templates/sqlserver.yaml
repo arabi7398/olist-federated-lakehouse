@@ -1,0 +1,116 @@
+{{- if .Values.profiles.core.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: olist-sqlserver
+  labels:
+    app: olist-sqlserver
+spec:
+  serviceName: "olist-sqlserver"
+  replicas: {{ .Values.core.sqlserver.replicas }}
+  selector:
+    matchLabels:
+      app: olist-sqlserver
+  template:
+    metadata:
+      labels:
+        app: olist-sqlserver
+    spec:
+      containers:
+        - name: sqlserver
+          image: {{ .Values.core.sqlserver.image }}
+          ports:
+            - containerPort: 1433
+          env:
+            - name: ACCEPT_EULA
+              value: "Y"
+            - name: MSSQL_SA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: MSSQL_SA_PASSWORD
+          resources:
+            requests:
+              memory: {{ .Values.core.sqlserver.resources.requests.memory }}
+              cpu: {{ .Values.core.sqlserver.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.core.sqlserver.resources.limits.memory }}
+              cpu: {{ .Values.core.sqlserver.resources.limits.cpu }}
+          volumeMounts:
+            - name: sqlserver-data
+              mountPath: /var/opt/mssql
+  volumeClaimTemplates:
+    - metadata:
+        name: sqlserver-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        storageClassName: {{ .Values.core.sqlserver.storageClass }}
+        resources:
+          requests:
+            storage: {{ .Values.core.sqlserver.storage }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-sqlserver
+  labels:
+    app: olist-sqlserver
+spec:
+  ports:
+    - port: 1433
+      targetPort: 1433
+  selector:
+    app: olist-sqlserver
+  type: ClusterIP
+
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: olist-sqlserver-init
+  labels:
+    app: olist-sqlserver-init
+  annotations:
+    "helm.sh/hook": post-install
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    metadata:
+      labels:
+        app: olist-sqlserver-init
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: sqlserver-init
+          image: {{ .Values.core.sqlserver.image }}
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo 'Waiting for SQL Server to accept connections...'
+              sleep 15
+              /opt/mssql-tools18/bin/sqlcmd -S olist-sqlserver -U sa -P "$MSSQL_SA_PASSWORD" -No -i /init.sql
+              echo 'SQL Server initialized successfully.'
+          env:
+            - name: MSSQL_SA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: MSSQL_SA_PASSWORD
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          volumeMounts:
+            - name: init-script
+              mountPath: /init.sql
+              subPath: init_sqlserver.sql
+      volumes:
+        - name: init-script
+          configMap:
+            name: olist-scripts-cm
+{{- end }}

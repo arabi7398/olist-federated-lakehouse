@@ -1,0 +1,176 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: olist-scripts-cm
+  labels:
+    app: olist-lakehouse
+data:
+  init_sqlserver.sql: |
+    -- =============================================================================
+    -- Olist Data Engineering Project — SQL Server Initialization
+    -- Creates the olist database and loads customers/sellers from mounted CSVs
+    -- =============================================================================
+
+    -- Create database
+    IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = 'olist')
+    BEGIN
+        CREATE DATABASE olist;
+    END
+    GO
+
+    USE olist;
+    GO
+
+    -- ─── Customers Table ────────────────────────────────────────────────────────
+    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'customers')
+    BEGIN
+        CREATE TABLE customers (
+            customer_id                VARCHAR(50)  PRIMARY KEY,
+            customer_unique_id         VARCHAR(50)  NOT NULL,
+            customer_zip_code_prefix   VARCHAR(10),
+            customer_city              VARCHAR(100),
+            customer_state             VARCHAR(5)
+        );
+    END
+    GO
+
+    -- ─── Sellers Table ──────────────────────────────────────────────────────────
+    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'sellers')
+    BEGIN
+        CREATE TABLE sellers (
+            seller_id                  VARCHAR(50)  PRIMARY KEY,
+            seller_zip_code_prefix     VARCHAR(10),
+            seller_city                VARCHAR(100),
+            seller_state               VARCHAR(5)
+        );
+    END
+    GO
+
+    -- ─── Load Customers from CSV ────────────────────────────────────────────────
+    -- CSV files are mounted at /data from the host ./data directory
+    IF NOT EXISTS (SELECT TOP 1 1 FROM customers)
+    BEGIN
+        BULK INSERT customers
+        FROM '/data/olist_customers_dataset.csv'
+        WITH (
+            FIRSTROW = 2,
+            FIELDTERMINATOR = ',',
+            ROWTERMINATOR = '\n',
+            TABLOCK,
+            ERRORFILE = '/tmp/customers_errors.log',
+            MAXERRORS = 100
+        );
+        PRINT 'Customers loaded successfully.';
+    END
+    ELSE
+    BEGIN
+        PRINT 'Customers table already populated, skipping.';
+    END
+    GO
+
+    -- ─── Load Sellers from CSV ──────────────────────────────────────────────────
+    IF NOT EXISTS (SELECT TOP 1 1 FROM sellers)
+    BEGIN
+        BULK INSERT sellers
+        FROM '/data/olist_sellers_dataset.csv'
+        WITH (
+            FIRSTROW = 2,
+            FIELDTERMINATOR = ',',
+            ROWTERMINATOR = '\n',
+            TABLOCK,
+            ERRORFILE = '/tmp/sellers_errors.log',
+            MAXERRORS = 100
+        );
+        PRINT 'Sellers loaded successfully.';
+    END
+    ELSE
+    BEGIN
+        PRINT 'Sellers table already populated, skipping.';
+    END
+    GO
+
+    -- ─── Verification ───────────────────────────────────────────────────────────
+    SELECT 'customers' AS table_name, COUNT(*) AS row_count FROM customers
+    UNION ALL
+    SELECT 'sellers'   AS table_name, COUNT(*) AS row_count FROM sellers;
+    GO
+
+  init_mongodb.py: |
+    """
+    Olist Data Engineering Project — MongoDB Initialization
+    Loads products and reviews CSVs into MongoDB collections with indexes.
+    Runs as an init container after MongoDB health check passes.
+    """
+
+    import os
+    import pandas as pd
+    from pymongo import MongoClient, ASCENDING
+
+    def get_mongo_client() -> MongoClient:
+        """Create MongoDB client from environment variables."""
+        host = os.getenv("MONGO_HOST", "localhost")
+        port = int(os.getenv("MONGO_PORT", "27017"))
+        user = os.getenv("MONGO_USER", "root")
+        password = os.getenv("MONGO_PASSWORD", "mongopw")
+        return MongoClient(
+            host=host,
+            port=port,
+            username=user,
+            password=password,
+            authSource="admin",
+        )
+
+    def load_csv_to_collection(
+        db, collection_name: str, csv_path: str, index_field: str
+    ) -> None:
+        """Load a CSV file into a MongoDB collection (idempotent)."""
+        collection = db[collection_name]
+
+        if collection.count_documents({}) > 0:
+            print(f"  ℹ️  Collection '{collection_name}' already populated "
+                  f"({collection.count_documents({})} docs), skipping.")
+            return
+
+        print(f"  📥 Loading '{csv_path}' into '{collection_name}'...")
+        df = pd.read_csv(csv_path)
+        records = df.to_dict(orient="records")
+        collection.insert_many(records)
+
+        # Create index
+        collection.create_index([(index_field, ASCENDING)], unique=True)
+        print(f"  ✅ Loaded {len(records)} documents, "
+              f"index on '{index_field}' created.")
+
+    def main():
+        print("🍃 MongoDB Initialization Starting...")
+
+        client = get_mongo_client()
+        db = client["olist"]
+
+        data_dir = "/data"
+
+        # Load products
+        products_csv = os.path.join(data_dir, "olist_products_dataset.csv")
+        if os.path.exists(products_csv):
+            load_csv_to_collection(db, "products", products_csv, "product_id")
+        else:
+            print(f"  ⚠️  {products_csv} not found, skipping products.")
+
+        # Load reviews
+        reviews_csv = os.path.join(data_dir, "olist_order_reviews_dataset.csv")
+        if os.path.exists(reviews_csv):
+            load_csv_to_collection(db, "reviews", reviews_csv, "review_id")
+        else:
+            print(f"  ⚠️  {reviews_csv} not found, skipping reviews.")
+
+        # Verification
+        print("\n📊 Collection Summary:")
+        for coll_name in ["products", "reviews"]:
+            count = db[coll_name].count_documents({})
+            print(f"  {coll_name}: {count} documents")
+
+        client.close()
+        print("\n🍃 MongoDB Initialization Complete.")
+
+    if __name__ == "__main__":
+        main()

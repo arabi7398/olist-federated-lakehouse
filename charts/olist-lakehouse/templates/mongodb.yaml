@@ -1,0 +1,116 @@
+{{- if .Values.profiles.core.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: olist-mongodb
+  labels:
+    app: olist-mongodb
+spec:
+  serviceName: "olist-mongodb"
+  replicas: {{ .Values.core.mongodb.replicas }}
+  selector:
+    matchLabels:
+      app: olist-mongodb
+  template:
+    metadata:
+      labels:
+        app: olist-mongodb
+    spec:
+      containers:
+        - name: mongodb
+          image: {{ .Values.core.mongodb.image }}
+          command: ["--replSet", "rs0", "--bind_ip_all"]
+          ports:
+            - containerPort: 27017
+          resources:
+            requests:
+              memory: {{ .Values.core.mongodb.resources.requests.memory }}
+              cpu: {{ .Values.core.mongodb.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.core.mongodb.resources.limits.memory }}
+              cpu: {{ .Values.core.mongodb.resources.limits.cpu }}
+          volumeMounts:
+            - name: mongodb-data
+              mountPath: /data/db
+  volumeClaimTemplates:
+    - metadata:
+        name: mongodb-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        storageClassName: {{ .Values.core.mongodb.storageClass }}
+        resources:
+          requests:
+            storage: {{ .Values.core.mongodb.storage }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-mongodb
+  labels:
+    app: olist-mongodb
+spec:
+  ports:
+    - port: 27017
+      targetPort: 27017
+  selector:
+    app: olist-mongodb
+  type: ClusterIP
+
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: olist-mongodb-init
+  labels:
+    app: olist-mongodb-init
+  annotations:
+    "helm.sh/hook": post-install
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    metadata:
+      labels:
+        app: olist-mongodb-init
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: mongodb-init
+          image: python:3.11-slim
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo 'Installing dependencies...'
+              pip install -q pymongo pandas
+              echo 'Initializing replica set...'
+              # First initialize replica set (required for MongoDB standalone to accept transactions)
+              mongosh --host olist-mongodb:27017 --eval "rs.initiate()" || true
+              sleep 10
+              echo 'Running python init script...'
+              python /init_mongodb.py
+          env:
+            - name: MONGO_HOST
+              value: "olist-mongodb"
+            - name: MONGO_PORT
+              value: "27017"
+            - name: MONGO_USER
+              value: "root" # Set in values or secrets if auth enabled
+            - name: MONGO_PASSWORD
+              value: "mongopw"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          volumeMounts:
+            - name: init-script
+              mountPath: /init_mongodb.py
+              subPath: init_mongodb.py
+      volumes:
+        - name: init-script
+          configMap:
+            name: olist-scripts-cm
+{{- end }}

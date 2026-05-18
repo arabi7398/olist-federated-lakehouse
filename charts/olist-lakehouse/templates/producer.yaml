@@ -1,0 +1,48 @@
+{{- if .Values.profiles.core.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-producer
+  labels:
+    app: olist-producer
+spec:
+  replicas: {{ .Values.core.producer.replicas }}
+  selector:
+    matchLabels:
+      app: olist-producer
+  template:
+    metadata:
+      labels:
+        app: olist-producer
+    spec:
+      containers:
+        - name: producer
+          image: {{ .Values.core.producer.image }}
+          env:
+            - name: KAFKA_BROKER
+              value: "{{ .Values.azure.eventHubsNamespace }}:9093"
+            - name: KAFKA_TOPIC
+              value: "olist.orders"
+            - name: SCHEMA_REGISTRY_URL
+              value: "http://olist-schema-registry:8081"
+            - name: PRODUCER_RATE
+              value: "{{ .Values.core.producer.rate }}"
+            - name: PRODUCER_LOOP
+              value: "{{ .Values.core.producer.loop }}"
+            - name: KAFKA_SECURITY_PROTOCOL
+              value: "SASL_SSL"
+            - name: KAFKA_SASL_MECHANISM
+              value: "PLAIN"
+            - name: KAFKA_SASL_JAAS_CONFIG
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: EVENT_HUBS_JAAS_CONFIG
+          resources:
+            requests:
+              memory: {{ .Values.core.producer.resources.requests.memory }}
+              cpu: {{ .Values.core.producer.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.core.producer.resources.limits.memory }}
+              cpu: {{ .Values.core.producer.resources.limits.cpu }}
+{{- end }}

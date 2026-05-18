@@ -416,4 +416,29 @@
 
 ---
 
+## Conversation 16: Azure Infrastructure & Helm GitOps (Phase 7)
+**Date:** 2026-05-18  
+**Conversation ID:** `b54445dd-7a65-4875-aa29-624698f77857`
+
+### What Happened
+- **Goal:** Finalize Azure Hybrid Infrastructure (Stage 2) and configure Helm GitOps (Stage 3).
+- **Terraform Validation:**
+  - Migrated the deployment to the `uaenorth` region to bypass strict Student Policy limits.
+  - Hardened infrastructure with $15 Azure Budget alerts and explicit NSG firewall rules.
+  - Validated 18 resources via `terraform plan` including the Microsoft Fabric `F2` Capacity block.
+  - Added the `_schemas` Event Hub topic manually via Terraform to support the Schema Registry.
+- **Helm Configuration:**
+  - Designed the `charts/olist-lakehouse` Helm structure into modular profiles (Core, Monitoring, Orchestration).
+  - Explicitly hardcoded memory boundaries (11GB total limit) for all pods to protect the 16GB AKS instance.
+  - Converted initialization scripts (`init_sqlserver.sql`, `init_mongodb.py`) into ConfigMaps mounted by Kubernetes Jobs hooked to `post-install`.
+  - Migrated Airflow from CeleryExecutor/Redis to `LocalExecutor` pointing to Azure Postgres.
+- **GitOps Strategy:**
+  - Drafted a detailed implementation plan leveraging ArgoCD for cluster syncing.
+  - Resolved local DNS timeout issues during `helm lint` by explicitly defining Prometheus/Loki charts as dependencies that ArgoCD will resolve internally in the Azure Cloud.
+
+### Artifacts Created/Modified
+- `charts/olist-lakehouse/values.yaml` (Structured Azure configuration)
+- `charts/olist-lakehouse/templates/sqlserver.yaml`, `mongodb.yaml`, `spark-streaming.yaml`, `producer.yaml`
+- `charts/olist-lakehouse/templates/airflow.yaml`, `dbt.yaml`
+- `brain/b54445dd-7a65-4875-aa29-624698f77857/implementation_plan.md`
 

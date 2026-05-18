@@ -1,0 +1,157 @@
+{{- if .Values.profiles.orchestration.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-airflow-webserver
+  labels:
+    app: olist-airflow-webserver
+spec:
+  replicas: {{ .Values.orchestration.airflow.webserverReplicas }}
+  selector:
+    matchLabels:
+      app: olist-airflow-webserver
+  template:
+    metadata:
+      labels:
+        app: olist-airflow-webserver
+    spec:
+      containers:
+        - name: webserver
+          image: {{ .Values.orchestration.airflow.image }}
+          command: ["webserver"]
+          ports:
+            - containerPort: 8080
+          env:
+            - name: AIRFLOW__CORE__EXECUTOR
+              value: {{ .Values.orchestration.airflow.executor }}
+            - name: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: AIRFLOW_DB_URI
+            - name: AIRFLOW__CORE__FERNET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: AIRFLOW_FERNET_KEY
+            - name: AIRFLOW__WEBSERVER__SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: AIRFLOW_SECRET_KEY
+          resources:
+            requests:
+              memory: {{ .Values.orchestration.airflow.resources.requests.memory }}
+              cpu: {{ .Values.orchestration.airflow.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.orchestration.airflow.resources.limits.memory }}
+              cpu: {{ .Values.orchestration.airflow.resources.limits.cpu }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-airflow-webserver
+  labels:
+    app: olist-airflow-webserver
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: olist-airflow-webserver
+  type: ClusterIP
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-airflow-scheduler
+  labels:
+    app: olist-airflow-scheduler
+spec:
+  replicas: {{ .Values.orchestration.airflow.schedulerReplicas }}
+  selector:
+    matchLabels:
+      app: olist-airflow-scheduler
+  template:
+    metadata:
+      labels:
+        app: olist-airflow-scheduler
+    spec:
+      containers:
+        - name: scheduler
+          image: {{ .Values.orchestration.airflow.image }}
+          command: ["scheduler"]
+          env:
+            - name: AIRFLOW__CORE__EXECUTOR
+              value: {{ .Values.orchestration.airflow.executor }}
+            - name: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: AIRFLOW_DB_URI
+            - name: AIRFLOW__CORE__FERNET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: AIRFLOW_FERNET_KEY
+          resources:
+            requests:
+              memory: {{ .Values.orchestration.airflow.resources.requests.memory }}
+              cpu: {{ .Values.orchestration.airflow.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.orchestration.airflow.resources.limits.memory }}
+              cpu: {{ .Values.orchestration.airflow.resources.limits.cpu }}
+
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: olist-airflow-init
+  labels:
+    app: olist-airflow-init
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-weight": "-5"
+spec:
+  template:
+    metadata:
+      labels:
+        app: olist-airflow-init
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: airflow-init
+          image: {{ .Values.orchestration.airflow.image }}
+          command: ["version"]
+          env:
+            - name: AIRFLOW__CORE__EXECUTOR
+              value: {{ .Values.orchestration.airflow.executor }}
+            - name: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: AIRFLOW_DB_URI
+            - name: AIRFLOW__CORE__FERNET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: AIRFLOW_FERNET_KEY
+            - name: _AIRFLOW_DB_UPGRADE
+              value: "true"
+            - name: _AIRFLOW_WWW_USER_CREATE
+              value: "true"
+            - name: _AIRFLOW_WWW_USER_USERNAME
+              value: "admin"
+            - name: _AIRFLOW_WWW_USER_PASSWORD
+              value: "admin"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+{{- end }}

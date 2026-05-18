@@ -1,7 +1,7 @@
-# Current State -- 2026-05-16
+# Current State -- 2026-05-17
 
 ## Overview
-Olist Brazilian E-Commerce Federated Lakehouse: V1 and V2 pipelines are **FULLY STABILIZED** and verified on new hardware (16GB RAM). Documentation suite (PPTX, PDF, DOCX) is complete. Current focus is **LGTM stack functional testing** before proceeding to Phase 7 (AKS GitOps) and Phase 8 (AI/ML with Llama.cpp).
+Olist Brazilian E-Commerce Federated Lakehouse: V1 and V2 pipelines are **FULLY STABILIZED** and verified on new hardware. Phase 4 (Observability) is **100% COMPLETE** with 21/21 Grafana dashboard panels passing live tests. Current focus is **Phase 7 (Azure Cloud Modernization)**, where Stage 1 (Hybrid Stack Definition) and Stage 2 (Terraform Implementation) are complete on the new branch `feature/phase7-azure-hybrid`.
 
 ## Completed Milestones
 - **PC Migration** -- Successfully transitioned repository to new hardware.
@@ -27,19 +27,20 @@ Olist Brazilian E-Commerce Federated Lakehouse: V1 and V2 pipelines are **FULLY 
 | 1 | Ingestion | Verified | Kafka/Producer stable |
 | 2 | Processing | Verified | Spark Streaming UPSERTs to PostgreSQL successful |
 | 3 | DW & Transform | Verified | 13/13 dbt tests passing |
-| 4 | DQ & Testing | Partial | Container-level only; LGTM functional test pending |
+| 4 | DQ & Testing | Complete | 21/21 dashboard panels validated; Alloy exporters optimized |
 | 5 | Orchestration | Verified | Airflow DAGs healthy (Status 200) |
 | 6 | V2 Lakehouse | Verified | Trino federating across 5+ sources |
-| 7 | Cloud & GitOps | Queued | Terraform for AKS ready; Helm chart initialized |
+| 7 | Cloud & GitOps | In Progress | Stage 1 & 2 Complete (Terraform written for Hybrid Stack) |
 | 8 | Machine Learning | Queued | Native Llama.cpp architecture approved |
 
 ## Active Work: Phase 7 (Cloud/GitOps)
-**Completed Planning Phase**: The architecture for migrating the 26-container Lakehouse to Azure AKS has been fully documented and approved.
-- Developed `azure_architecture_transition.md` mapping local Docker concepts (Volumes, Compose) to Kubernetes concepts (PVCs, Helm, ArgoCD) while strictly retaining the open-source architecture.
-- Conducted a detailed cost analysis (`managed_vs_aks_comparison.md`) proving that a 6-hour test of AKS costs ~$1.50, ensuring compliance with the $100 budget.
-- Developed the formal `implementation_plan_phase7_cloud_modernization.md` specifying the GitOps integration approach and Azure Action budget guardrails.
+**Completed Stage 1 & Stage 2**:
+- Developed the **Ultimate Hybrid Design** combining a Terraform-automated engine (AKS + Event Hubs + ADLS Gen2 + Postgres Flexible) with a Microsoft Fabric SaaS Analytics layer ($3.46/6-hour test cost).
+- Switched to the `feature/phase7-azure-hybrid` branch for all developments.
+- Upgraded the `azurerm` provider version and refactored `terraform/azure/main.tf` to provision the entire Hybrid infrastructure, including delegated subnetting for PostgreSQL and the Microsoft Fabric `F2` Capacity resource.
+- Updated `outputs.tf` to cleanly output connection endpoints for AKS, ACR, PostgreSQL, Event Hubs, and Fabric.
 
-**Next Immediate Action**: Execute Terraform provisioning (`main.tf`) and write Kubernetes Helm charts for all 26 services.
+**Next Immediate Action**: Execute `terraform init -upgrade` and `terraform plan` to verify the deployment locally, followed by Stage 3 (Operation & Helm/ArgoCD integration).
 
 **RAM Strategy**: Core (5.3GB) + Monitoring (1.8GB) = ~7.1GB containers. Fits in 16GB with ~3.9GB headroom. No lakehouse/orchestration/ml profiles during test.
 
@@ -57,10 +58,13 @@ Olist Brazilian E-Commerce Federated Lakehouse: V1 and V2 pipelines are **FULLY 
 2. **Phase 8 AI Layer** -- Install `llama.cpp` natively and refactor `prediction-api`.
 
 ## Key Plans & Documents
+- `ultimate_hybrid_design.md` -- The hybrid AKS + Fabric capacity blueprint
+- `implementation_plan_stage2.md` -- Phase 7 Stage 2 Terraform strategy
+- `fabric_terraform_eval.md` -- Analysis of Terraform's capabilities over Fabric items
 - `azure_architecture_transition.md` -- Detailed mapping of V2 stack to Azure AKS
 - `managed_vs_aks_comparison.md` -- Cost/feasibility comparison of AKS vs Azure Managed Services
 - `implementation_plan_phase7_cloud_modernization.md` -- Step-by-step AKS/GitOps execution strategy
-- `task_phase7_cloud_modernization.md` -- Active Phase 7 checklist
+- `task_phase7_stage1.md` -- Active Stage 1/2 checklist
 - `Plan_finish.md` -- V1 completion (Phases 4-5)
 - `Enhancement_implementation_plan.md` -- V2 Federated Lakehouse
 - `Olist_Project_DEPI_Final.pptx` -- DEPI-branded presentation

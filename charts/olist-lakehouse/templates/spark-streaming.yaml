@@ -1,0 +1,66 @@
+{{- if .Values.profiles.core.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-spark
+  labels:
+    app: olist-spark
+spec:
+  replicas: {{ .Values.core.spark.replicas }}
+  selector:
+    matchLabels:
+      app: olist-spark
+  template:
+    metadata:
+      labels:
+        app: olist-spark
+    spec:
+      containers:
+        - name: spark
+          image: {{ .Values.core.spark.image }}
+          command:
+            - /opt/spark/bin/spark-submit
+            - --master
+            - local[*]
+            - --conf
+            - spark.sql.shuffle.partitions=2
+            - /app/streaming/stream_processor.py
+          env:
+            - name: EVENT_HUBS_NAMESPACE
+              value: {{ .Values.azure.eventHubsNamespace }}
+            - name: EVENT_HUBS_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: EVENT_HUBS_CONNECTION_STRING
+            - name: POSTGRES_FQDN
+              value: {{ .Values.azure.postgresFqdn }}
+            - name: POSTGRES_DB
+              value: {{ .Values.azure.postgresDbName }}
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: POSTGRES_PASSWORD
+            - name: ADLS_ACCOUNT_NAME
+              value: {{ .Values.azure.adlsAccountName }}
+            - name: ADLS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: ADLS_ACCESS_KEY
+            - name: SPARK_CHECKPOINT_LOCATION
+              value: {{ .Values.core.spark.checkpointLocation }}
+          resources:
+            requests:
+              memory: {{ .Values.core.spark.resources.requests.memory }}
+              cpu: {{ .Values.core.spark.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.core.spark.resources.limits.memory }}
+              cpu: {{ .Values.core.spark.resources.limits.cpu }}
+{{- end }}

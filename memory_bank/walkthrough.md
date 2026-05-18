@@ -364,13 +364,31 @@ Alloy relies on `/var/run/docker.sock` for container log discovery. On Podman/WS
 
 ---
 
-## 15. What's Next
+## 15. Phase 7: Azure Cloud & Helm GitOps
 
 > [!IMPORTANT]
-> **Immediate**: LGTM Functional Testing (5-phase test plan)
-> **Then**: Phase 7 (AKS Cloud GitOps) and Phase 8 (Native AI Inference)
+> **Status:** Stage 1, Stage 2, and Stage 3 Complete. Waiting for `terraform apply`.
 
-1. Execute LGTM 5-phase test plan and create `scripts/test_lgtm_stack.ps1`
-2. Upgrade Grafana dashboard from 1 panel to 6 panels
-3. Complete Helm templates and first ArgoCD sync to AKS
-4. Install `llama.cpp` natively with Vulkan and refactor `prediction-api`
+### Stage 2: Terraform Architecture Refinement
+- **Regional Shift**: Migrated deployment from `eastus` to `uaenorth` to resolve strict Student Policy deployment restrictions.
+- **Cost Controls**: Hardcoded $15 monthly Azure Budget alerts via `azurerm_consumption_budget_subscription`.
+- **Infrastructure Validation**: Successfully validated all 18 resources, including Microsoft Fabric (`F2` capacity) and PostgreSQL Flexible Server.
+- **Schema Registry Support**: Explicitly mapped a `_schemas` Kafka topic in the Terraform `azurerm_eventhub` block.
+
+### Stage 3: Helm GitOps Transformation
+- **Modular Refactor**: Converted the bloated `docker-compose.yml` into a dynamic Helm chart (`charts/olist-lakehouse`) featuring `core`, `monitoring`, and `orchestration` profiles.
+- **Resource Constraints Enforced**: Hardcoded a strict **11GB RAM limit** across all pods (Spark 3GB, Airflow 2GB, DBs 3GB, Monitoring 3GB) to protect the underlying 16GB AKS instance.
+- **Init Script Migration**: Dynamically converted DB setup scripts (`init_sqlserver.sql`, `init_mongodb.py`) into Kubernetes ConfigMaps, mounted via `post-install` Jobs.
+- **Rendering Success**: Purged all leftover boilerplate `helm create` templates and bypassed local DNS dependency fetching timeouts to achieve a flawless `helm template` validation.
+
+---
+
+## 16. What's Next
+
+> [!IMPORTANT]
+> **Immediate**: Execute `terraform apply` to launch the Azure Infrastructure.
+> **Then**: Inject Azure credentials into the AKS cluster and perform ArgoCD GitOps deployment.
+
+1. `terraform apply` in `terraform/azure`
+2. Configure `azure-lakehouse-secrets` in Kubernetes
+3. Run `kubectl apply` for ArgoCD Bootstrap

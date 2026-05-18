@@ -1,19 +1,31 @@
-output "public_ip_address" {
-  value       = azurerm_linux_virtual_machine.vm.public_ip_address
-  description = "The public IP address of the Olist Lakehouse VM."
+output "resource_group_name" {
+  value = azurerm_resource_group.rg.name
 }
 
-output "ssh_command" {
-  value       = "ssh azureuser@${azurerm_linux_virtual_machine.vm.public_ip_address}"
-  description = "Command to SSH into the VM."
+output "aks_cluster_name" {
+  value = azurerm_kubernetes_cluster.aks.name
 }
 
-output "grafana_url" {
-  value       = "http://${azurerm_linux_virtual_machine.vm.public_ip_address}:3000"
-  description = "URL to access the Grafana Dashboard."
+output "acr_login_server" {
+  value = azurerm_container_registry.acr.login_server
 }
 
-output "airflow_url" {
-  value       = "http://${azurerm_linux_virtual_machine.vm.public_ip_address}:8080"
-  description = "URL to access the Airflow UI."
+output "postgres_fqdn" {
+  value = azurerm_postgresql_flexible_server.db.fqdn
+}
+
+output "eventhub_namespace_name" {
+  value = azurerm_eventhub_namespace.eh.name
+}
+
+output "adls_storage_account_name" {
+  value = azurerm_storage_account.adls.name
+}
+
+output "fabric_capacity_id" {
+  value = azapi_resource.fabric.id
+}
+
+output "get_credentials_command" {
+  value = "az aks get-credentials --resource-group ${azurerm_resource_group.rg.name} --name ${azurerm_kubernetes_cluster.aks.name}"
 }
