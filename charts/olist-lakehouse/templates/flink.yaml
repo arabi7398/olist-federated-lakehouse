@@ -1,0 +1,49 @@
+{{- if .Values.profiles.lakehouse.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-flink
+  labels:
+    app: olist-flink
+spec:
+  replicas: {{ .Values.lakehouse.flink.replicas }}
+  selector:
+    matchLabels:
+      app: olist-flink
+  template:
+    metadata:
+      labels:
+        app: olist-flink
+    spec:
+      containers:
+        - name: flink
+          image: {{ .Values.lakehouse.flink.image }}
+          command: ["jobmanager"]
+          ports:
+            - containerPort: 8081
+          env:
+            - name: FLINK_PROPERTIES
+              value: {{ .Values.lakehouse.flink.properties | quote }}
+          resources:
+            requests:
+              memory: {{ .Values.lakehouse.flink.resources.requests.memory }}
+              cpu: {{ .Values.lakehouse.flink.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.lakehouse.flink.resources.limits.memory }}
+              cpu: {{ .Values.lakehouse.flink.resources.limits.cpu }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-flink
+  labels:
+    app: olist-flink
+spec:
+  ports:
+    - port: 8081
+      targetPort: 8081
+  selector:
+    app: olist-flink
+  type: ClusterIP
+{{- end }}

@@ -1,0 +1,72 @@
+{{- if .Values.profiles.lakehouse.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-iceberg-rest
+  labels:
+    app: olist-iceberg-rest
+spec:
+  replicas: {{ .Values.lakehouse.icebergRest.replicas }}
+  selector:
+    matchLabels:
+      app: olist-iceberg-rest
+  template:
+    metadata:
+      labels:
+        app: olist-iceberg-rest
+    spec:
+      containers:
+        - name: iceberg-rest
+          image: {{ .Values.lakehouse.icebergRest.image }}
+          ports:
+            - containerPort: 8181
+          env:
+            - name: CATALOG_STORE
+              value: "jdbc"
+            - name: CATALOG_JDBC_URI
+              value: "jdbc:postgresql://{{ .Values.azure.postgresFqdn }}:{{ .Values.azure.postgresPort }}/{{ .Values.azure.postgresDbName }}"
+            - name: CATALOG_JDBC_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: POSTGRES_USER
+            - name: CATALOG_JDBC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: POSTGRES_PASSWORD
+            - name: CATALOG_S3_ENDPOINT
+              value: {{ .Values.lakehouse.icebergRest.s3Endpoint }}
+            - name: CATALOG_S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: ADLS_ACCESS_KEY
+            - name: CATALOG_S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: ADLS_SECRET_KEY
+          resources:
+            requests:
+              memory: {{ .Values.lakehouse.icebergRest.resources.requests.memory }}
+              cpu: {{ .Values.lakehouse.icebergRest.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.lakehouse.icebergRest.resources.limits.memory }}
+              cpu: {{ .Values.lakehouse.icebergRest.resources.limits.cpu }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-iceberg-rest
+  labels:
+    app: olist-iceberg-rest
+spec:
+  ports:
+    - port: 8181
+      targetPort: 8181
+  selector:
+    app: olist-iceberg-rest
+  type: ClusterIP
+{{- end }}

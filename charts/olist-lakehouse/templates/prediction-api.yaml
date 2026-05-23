@@ -1,0 +1,48 @@
+{{- if .Values.profiles.ml.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-prediction-api
+  labels:
+    app: olist-prediction-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: olist-prediction-api
+  template:
+    metadata:
+      labels:
+        app: olist-prediction-api
+    spec:
+      containers:
+        - name: prediction-api
+          image: {{ .Values.ml.predictionApi.image }}
+          ports:
+            - containerPort: 80
+          env:
+            - name: NATIVE_LLM_URL
+              value: {{ .Values.ml.predictionApi.llmUrl }}
+          resources:
+            requests:
+              memory: {{ .Values.ml.predictionApi.resources.requests.memory }}
+              cpu: {{ .Values.ml.predictionApi.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.ml.predictionApi.resources.limits.memory }}
+              cpu: {{ .Values.ml.predictionApi.resources.limits.cpu }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-prediction-api
+  labels:
+    app: olist-prediction-api
+spec:
+  ports:
+    - port: 8000
+      targetPort: 80
+  selector:
+    app: olist-prediction-api
+  type: ClusterIP
+{{- end }}

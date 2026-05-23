@@ -1,0 +1,65 @@
+{{- if .Values.profiles.lakehouse.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: olist-clickhouse
+  labels:
+    app: olist-clickhouse
+spec:
+  serviceName: "olist-clickhouse"
+  replicas: {{ .Values.lakehouse.clickhouse.replicas }}
+  selector:
+    matchLabels:
+      app: olist-clickhouse
+  template:
+    metadata:
+      labels:
+        app: olist-clickhouse
+    spec:
+      containers:
+        - name: clickhouse
+          image: {{ .Values.lakehouse.clickhouse.image }}
+          ports:
+            - containerPort: 8123
+              name: http
+            - containerPort: 9000
+              name: native
+          resources:
+            requests:
+              memory: {{ .Values.lakehouse.clickhouse.resources.requests.memory }}
+              cpu: {{ .Values.lakehouse.clickhouse.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.lakehouse.clickhouse.resources.limits.memory }}
+              cpu: {{ .Values.lakehouse.clickhouse.resources.limits.cpu }}
+          volumeMounts:
+            - name: clickhouse-data
+              mountPath: /var/lib/clickhouse
+  volumeClaimTemplates:
+    - metadata:
+        name: clickhouse-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        storageClassName: {{ .Values.lakehouse.clickhouse.storageClass }}
+        resources:
+          requests:
+            storage: {{ .Values.lakehouse.clickhouse.storage }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-clickhouse
+  labels:
+    app: olist-clickhouse
+spec:
+  ports:
+    - port: 8123
+      targetPort: 8123
+      name: http
+    - port: 9000
+      targetPort: 9000
+      name: native
+  selector:
+    app: olist-clickhouse
+  type: ClusterIP
+{{- end }}

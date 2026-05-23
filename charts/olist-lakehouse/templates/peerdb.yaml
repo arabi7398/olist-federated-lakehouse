@@ -1,0 +1,62 @@
+{{- if .Values.profiles.lakehouse.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-peerdb
+  labels:
+    app: olist-peerdb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: olist-peerdb
+  template:
+    metadata:
+      labels:
+        app: olist-peerdb
+    spec:
+      containers:
+        - name: peerdb
+          image: {{ .Values.lakehouse.peerdb.image }}
+          ports:
+            - containerPort: 3000
+          env:
+            - name: PEERDB_CATALOG_HOST
+              value: {{ .Values.azure.postgresFqdn }}
+            - name: PEERDB_CATALOG_PORT
+              value: {{ .Values.azure.postgresPort | quote }}
+            - name: PEERDB_CATALOG_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: POSTGRES_USER
+            - name: PEERDB_CATALOG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.azure.secretName }}
+                  key: POSTGRES_PASSWORD
+            - name: PEERDB_CATALOG_DATABASE
+              value: {{ .Values.azure.postgresDbName }}
+          resources:
+            requests:
+              memory: {{ .Values.lakehouse.peerdb.resources.requests.memory }}
+              cpu: {{ .Values.lakehouse.peerdb.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.lakehouse.peerdb.resources.limits.memory }}
+              cpu: {{ .Values.lakehouse.peerdb.resources.limits.cpu }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-peerdb
+  labels:
+    app: olist-peerdb
+spec:
+  ports:
+    - port: 3000
+      targetPort: 3000
+  selector:
+    app: olist-peerdb
+  type: ClusterIP
+{{- end }}

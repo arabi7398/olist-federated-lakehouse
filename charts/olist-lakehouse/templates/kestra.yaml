@@ -1,0 +1,64 @@
+{{- if .Values.profiles.lakehouse.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-kestra
+  labels:
+    app: olist-kestra
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: olist-kestra
+  template:
+    metadata:
+      labels:
+        app: olist-kestra
+    spec:
+      containers:
+        - name: kestra
+          image: {{ .Values.lakehouse.kestra.image }}
+          command: ["server", "standalone"]
+          ports:
+            - containerPort: 8080
+          env:
+            - name: KESTRA_CONFIGURATION
+              value: |
+                datasources:
+                  postgres:
+                    url: jdbc:postgresql://{{ .Values.azure.postgresFqdn }}:{{ .Values.azure.postgresPort }}/kestra
+                    driverClassName: org.postgresql.Driver
+                    username: olistadmin
+                    password: PLACEHOLDER
+                kestra:
+                  repository:
+                    type: postgres
+                  queue:
+                    type: postgres
+                  storage:
+                    type: local
+                    local:
+                      base-path: /app/storage
+          resources:
+            requests:
+              memory: {{ .Values.lakehouse.kestra.resources.requests.memory }}
+              cpu: {{ .Values.lakehouse.kestra.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.lakehouse.kestra.resources.limits.memory }}
+              cpu: {{ .Values.lakehouse.kestra.resources.limits.cpu }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-kestra
+  labels:
+    app: olist-kestra
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: olist-kestra
+  type: ClusterIP
+{{- end }}

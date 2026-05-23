@@ -20,6 +20,7 @@
 7. **Git Flow** - Always open GitHub Issues for tracking work, and push changes via Pull Requests instead of committing directly to the `main` branch.
 8. **Startup Protocol** - At the start of the project or before beginning a new development phase, always verify the container stack startup and execute a full end-to-end demo of the pipeline to ensure a baseline working state.
 9. **Azure Budget Control** - For Azure deployments, always include auto-shutdown schedules (e.g., cron jobs in `cloud-init.sh` or Azure DevTest Labs schedules) to protect the $100 budget.
+10. **User Execution Preference** - NEVER execute operational, infrastructure, or state-changing terminal commands automatically via run_command. Always provide the command code blocks in your response and allow the user to execute them manually on their own terminal.
 
 ## Scripting Rules (PowerShell / Windows)
 1. **ASCII-Only in Scripts** - NEVER use Unicode decorative characters (em-dashes, arrows, checkmarks, box-drawing, emojis) inside `.ps1` files. PowerShell on Windows mangles non-ASCII when saved/loaded across encodings. Use plain ASCII alternatives: `--` for dashes, `->` for arrows, `[OK]` for checkmarks, `=` for horizontal rules.

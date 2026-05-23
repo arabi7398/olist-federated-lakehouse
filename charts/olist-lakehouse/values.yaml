@@ -1,9 +1,9 @@
 # charts/olist-lakehouse/values.yaml
 
-# ─────────────────────────────────────────────────────────────────────────────
-#  Olist Federated Lakehouse - Azure Hybrid Values
+# ---------------------------------------------------------------------------
+#  Olist Federated Lakehouse - Azure Hybrid Values (V2)
 #  WARNING: DO NOT PLACE CREDENTIALS HERE. USE KUBERNETES SECRETS.
-# ─────────────────────────────────────────────────────────────────────────────
+# ---------------------------------------------------------------------------
 
 # Azure Managed Services Endpoints (Non-sensitive)
 azure:
@@ -15,21 +15,25 @@ azure:
   adlsContainerName: "raw"
   secretName: "azure-lakehouse-secrets" # The name of the secret you MUST create manually!
 
-# ─────────────────────────────────────────────────────────────────────────────
+# ---------------------------------------------------------------------------
 #  PROFILE TOGGLES (Protects the 16GB AKS Limit)
-# ─────────────────────────────────────────────────────────────────────────────
+# ---------------------------------------------------------------------------
 
 profiles:
   core:
+    enabled: true
+  lakehouse:
     enabled: true
   monitoring:
     enabled: true
   orchestration:
     enabled: true
+  ml:
+    enabled: false  # Enable when LLM endpoint is available on Azure
 
-# ─────────────────────────────────────────────────────────────────────────────
-#  SERVICE CONFIGURATIONS
-# ─────────────────────────────────────────────────────────────────────────────
+# ---------------------------------------------------------------------------
+#  V1 CORE SERVICES
+# ---------------------------------------------------------------------------
 
 core:
   schemaRegistry:
@@ -78,7 +82,7 @@ core:
         memory: "2Gi"
         cpu: "500m"
       limits:
-        memory: "3Gi" # SPARK 3GB LIMIT
+        memory: "3Gi"
         cpu: "1000m"
 
   producer:
@@ -94,10 +98,94 @@ core:
         memory: "256Mi"
         cpu: "500m"
 
+# ---------------------------------------------------------------------------
+#  V2 LAKEHOUSE SERVICES (Speed + Federation + CDC)
+# ---------------------------------------------------------------------------
+
+lakehouse:
+  clickhouse:
+    image: "clickhouse/clickhouse-server:23.8"
+    replicas: 1
+    storage: "5Gi"
+    storageClass: "managed-csi"
+    resources:
+      requests:
+        memory: "384Mi"
+        cpu: "250m"
+      limits:
+        memory: "750Mi"
+        cpu: "1000m"
+
+  trino:
+    image: "trinodb/trino:435"
+    replicas: 1
+    javaOpts: "-Dcom.sun.management.jmxremote.port=9099 -Dcom.sun.management.jmxremote.rmi.port=9099 -Dcom.sun.management.jmxremote.authenticate=false -Dcom.sun.management.jmxremote.ssl=false"
+    resources:
+      requests:
+        memory: "512Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+        cpu: "1000m"
+
+  flink:
+    image: "flink:1.18-java11"
+    replicas: 1
+    properties: |
+      jobmanager.rpc.address: olist-flink
+      metrics.reporters: prom
+      metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+      metrics.reporter.prom.port: 9249
+    resources:
+      requests:
+        memory: "384Mi"
+        cpu: "250m"
+      limits:
+        memory: "750Mi"
+        cpu: "1000m"
+
+  icebergRest:
+    image: "tabulario/iceberg-rest:0.13.0"
+    replicas: 1
+    s3Endpoint: "https://olistdatalakegen2.blob.core.windows.net" # ADLS S3-compat endpoint
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "100m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+
+  peerdb:
+    image: "ghcr.io/peerdb-io/peerdb-server:stable-v0.36.19"
+    replicas: 1
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "100m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+
+  kestra:
+    image: "kestra/kestra:v0.15.0"
+    replicas: 1
+    resources:
+      requests:
+        memory: "384Mi"
+        cpu: "250m"
+      limits:
+        memory: "750Mi"
+        cpu: "500m"
+
+# ---------------------------------------------------------------------------
+#  ORCHESTRATION
+# ---------------------------------------------------------------------------
+
 orchestration:
   airflow:
     image: "apache/airflow:2.7.3"
-    executor: "LocalExecutor" # Uses internal DB polling, no Redis required!
+    executor: "LocalExecutor"
     webserverReplicas: 1
     schedulerReplicas: 1
     resources:
@@ -105,9 +193,9 @@ orchestration:
         memory: "1Gi"
         cpu: "500m"
       limits:
-        memory: "2Gi" # AIRFLOW 2GB LIMIT
+        memory: "2Gi"
         cpu: "1000m"
-  
+
   dbt:
     image: "omaraly/olist-dbt:latest"
     schedule: "0 * * * *" # Run hourly
@@ -119,11 +207,29 @@ orchestration:
         memory: "512Mi"
         cpu: "500m"
 
-# ─────────────────────────────────────────────────────────────────────────────
-#  DEPENDENCIES (Community Charts)
-# ─────────────────────────────────────────────────────────────────────────────
+# ---------------------------------------------------------------------------
+#  ML / AI SERVICES
+# ---------------------------------------------------------------------------
+
+ml:
+  predictionApi:
+    image: "tiangolo/uvicorn-gunicorn-fastapi:python3.9"
+    replicas: 1
+    llmUrl: "http://llama-server:10813/v1/chat/completions" # Override for Azure
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "100m"
+      limits:
+        memory: "512Mi"
+        cpu: "500m"
+
+# ---------------------------------------------------------------------------
+#  MONITORING (Community Charts)
+# ---------------------------------------------------------------------------
+
 kube-prometheus-stack:
-  enabled: true # Automatically managed by profiles.monitoring.enabled
+  enabled: true
   prometheus:
     prometheusSpec:
       resources:
@@ -134,14 +240,14 @@ kube-prometheus-stack:
       limits:
         memory: "512Mi"
   alertmanager:
-    enabled: false # Save memory if alerts aren't strictly needed for demo
+    enabled: false
   kubeStateMetrics:
     enabled: true
   nodeExporter:
     enabled: true
 
 loki-stack:
-  enabled: true # Automatically managed by profiles.monitoring.enabled
+  enabled: true
   loki:
     resources:
       limits:

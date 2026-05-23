@@ -1,0 +1,30 @@
+{{- if .Values.profiles.lakehouse.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: olist-trino-catalogs
+  labels:
+    app: olist-trino
+data:
+  postgresql.properties: |
+    connector.name=postgresql
+    connection-url=jdbc:postgresql://{{ .Values.azure.postgresFqdn }}:{{ .Values.azure.postgresPort }}/{{ .Values.azure.postgresDbName }}
+    connection-user=PLACEHOLDER
+    connection-password=PLACEHOLDER
+  clickhouse.properties: |
+    connector.name=clickhouse
+    connection-url=jdbc:clickhouse://olist-clickhouse:8123/default
+  iceberg.properties: |
+    connector.name=iceberg
+    iceberg.catalog.type=rest
+    iceberg.rest-catalog.uri=http://olist-iceberg-rest:8181
+  mongodb.properties: |
+    connector.name=mongodb
+    mongodb.connection-url=mongodb://olist-mongodb:27017
+    mongodb.schema-collection=_schema
+  sqlserver.properties: |
+    connector.name=sqlserver
+    connection-url=jdbc:sqlserver://olist-sqlserver:1433;databaseName=olist_source;encrypt=false
+    connection-user=sa
+    connection-password=PLACEHOLDER
+{{- end }}

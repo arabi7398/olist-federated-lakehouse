@@ -1,0 +1,55 @@
+{{- if .Values.profiles.lakehouse.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: olist-trino
+  labels:
+    app: olist-trino
+spec:
+  replicas: {{ .Values.lakehouse.trino.replicas }}
+  selector:
+    matchLabels:
+      app: olist-trino
+  template:
+    metadata:
+      labels:
+        app: olist-trino
+    spec:
+      containers:
+        - name: trino
+          image: {{ .Values.lakehouse.trino.image }}
+          ports:
+            - containerPort: 8080
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: {{ .Values.lakehouse.trino.javaOpts | quote }}
+          resources:
+            requests:
+              memory: {{ .Values.lakehouse.trino.resources.requests.memory }}
+              cpu: {{ .Values.lakehouse.trino.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.lakehouse.trino.resources.limits.memory }}
+              cpu: {{ .Values.lakehouse.trino.resources.limits.cpu }}
+          volumeMounts:
+            - name: trino-catalogs
+              mountPath: /etc/trino/catalog
+      volumes:
+        - name: trino-catalogs
+          configMap:
+            name: olist-trino-catalogs
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: olist-trino
+  labels:
+    app: olist-trino
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: olist-trino
+  type: ClusterIP
+{{- end }}
