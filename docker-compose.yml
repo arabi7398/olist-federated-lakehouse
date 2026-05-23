@@ -509,6 +509,23 @@ services:
       - "9091:9091"
     restart: unless-stopped
 
+  podman-exporter:
+    image: quay.io/navidys/prometheus-podman-exporter:v1.19.0
+    container_name: olist-podman-exporter
+    profiles: ["monitoring"]
+    ports:
+      - "9882:9882"
+    environment:
+      - CONTAINER_HOST=unix:///run/podman/podman.sock
+    volumes:
+      - /run/user/1000/podman/podman.sock:/run/podman/podman.sock:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 64M
+    restart: unless-stopped
+
   # ═══════════════════════════════════════════════════════════════════════════
   #  ORCHESTRATION PROFILE (docker compose --profile orchestration up -d)
   # ═══════════════════════════════════════════════════════════════════════════
@@ -642,6 +659,7 @@ services:
       - "9009:9000"
     volumes:
       - clickhouse-data:/var/lib/clickhouse
+      - ./lakehouse/clickhouse/metrics.xml:/etc/clickhouse-server/config.d/metrics.xml:ro
     restart: unless-stopped
 
   trino:
@@ -651,12 +669,30 @@ services:
       resources:
         limits:
           cpus: '1.0'
-          memory: 750M
+          memory: 1024M
     profiles: ["lakehouse"]
     ports:
       - "8084:8080"
+    environment:
+      - JAVA_TOOL_OPTIONS=-Dcom.sun.management.jmxremote.port=9099 -Dcom.sun.management.jmxremote.rmi.port=9099 -Dcom.sun.management.jmxremote.authenticate=false -Dcom.sun.management.jmxremote.ssl=false
     volumes:
       - ./lakehouse/trino/catalog:/etc/trino/catalog
+      - ./lakehouse/trino/jvm.config:/etc/trino/jvm.config:ro
+    restart: unless-stopped
+
+  trino-jmx-exporter:
+    image: sscaling/jmx-prometheus-exporter:0.12.0
+    container_name: olist-trino-jmx
+    profiles: ["lakehouse"]
+    ports:
+      - "8087:5556"
+    environment:
+      - SERVICE_URL=service:jmx:rmi:///jndi/rmi://olist-trino:9099/jmxrmi
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 256M
     restart: unless-stopped
 
   peerdb:
@@ -670,11 +706,21 @@ services:
     profiles: ["lakehouse"]
     ports:
       - "3010:3000"
+    environment:
+      PEERDB_CATALOG_HOST: postgres
+      PEERDB_CATALOG_PORT: "5432"
+      PEERDB_CATALOG_USER: ${POSTGRES_USER:-olist_user}
+      PEERDB_CATALOG_PASSWORD: ${POSTGRES_PASSWORD:-olist_pass}
+      PEERDB_CATALOG_DATABASE: ${POSTGRES_DB:-olist}
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
   flink:
     image: flink:1.18-java11
     container_name: olist-flink
+    command: jobmanager
     deploy:
       resources:
         limits:
@@ -684,13 +730,15 @@ services:
     ports:
       - "8088:8081"
     environment:
-      - |
-        FLINK_PROPERTIES=
+      FLINK_PROPERTIES: |
         jobmanager.rpc.address: flink
+        metrics.reporters: prom
+        metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+        metrics.reporter.prom.port: 9249
     restart: unless-stopped
 
   iceberg-rest:
-    image: tabulario/iceberg-rest:latest
+    image: tabulario/iceberg-rest:0.13.0
     container_name: olist-iceberg-rest
     deploy:
       resources:
@@ -700,11 +748,20 @@ services:
     profiles: ["lakehouse"]
     ports:
       - "8181:8181"
+    environment:
+      - CATALOG_STORE=jdbc
+      - CATALOG_JDBC_URI=jdbc:postgresql://postgres:5432/olist
+      - CATALOG_JDBC_USER=olist_user
+      - CATALOG_JDBC_PASSWORD=olist_pass
+      - CATALOG_S3_ENDPOINT=http://minio:9000
+      - CATALOG_S3_ACCESS_KEY=minioadmin
+      - CATALOG_S3_SECRET_KEY=minioadmin
     restart: unless-stopped
 
   kestra:
     image: kestra/kestra:v0.15.0
     container_name: olist-kestra
+    command: server standalone
     deploy:
       resources:
         limits:
@@ -713,6 +770,39 @@ services:
     profiles: ["lakehouse"]
     ports:
       - "8085:8080"
+    environment:
+      KESTRA_CONFIGURATION: |
+        datasources:
+          postgres:
+            url: jdbc:postgresql://postgres:5432/kestra
+            driverClassName: org.postgresql.Driver
+            username: ${POSTGRES_USER:-olist_user}
+            password: ${POSTGRES_PASSWORD:-olist_pass}
+        kestra:
+          repository:
+            type: postgres
+          queue:
+            type: postgres
+          storage:
+            type: local
+            local:
+              base-path: "/app/storage"
+    restart: unless-stopped
+
+  dbt:
+    image: python:3.11-slim
+    container_name: olist-dbt
+    profiles: ["lakehouse"]
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    volumes:
+      - ./lakehouse/dbt:/usr/app
+    working_dir: /usr/app
+    command: >
+      bash -c "pip install --no-cache-dir dbt-clickhouse==1.7.7 && tail -f /dev/null"
     restart: unless-stopped
 
   # ── AI/ML Integration ──────────────────────────────────────────────────────────

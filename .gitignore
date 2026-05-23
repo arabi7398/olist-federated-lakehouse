@@ -32,7 +32,7 @@ warehouse/dbt_project/logs/
 great_expectations/uncommitted/
 
 # Terraform
-terraform/.terraform/
+**/.terraform/
 terraform/*.tfstate*
 terraform/.terraform.lock.hcl
 terraform/tfplan
@@ -63,3 +63,8 @@ data/*.csv
 *.log
 !walkthrough.md
 !final_summary.md
+
+# Native LLM Directory
+llama-b8108-bin-win-vulkan-x64/
+*.gguf
+

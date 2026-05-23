@@ -85,3 +85,38 @@ prometheus.scrape "minio" {
   forward_to = [prometheus.remote_write.prom.receiver]
   scrape_interval = "15s"
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  V2 LAKEHOUSE METRICS
+// ═══════════════════════════════════════════════════════════════════════════
+
+prometheus.scrape "clickhouse" {
+  targets = [{"__address__" = "olist-clickhouse:9363"}]
+  forward_to = [prometheus.remote_write.prom.receiver]
+  scrape_interval = "15s"
+}
+
+prometheus.scrape "trino_jmx" {
+  targets = [{"__address__" = "olist-trino-jmx:5556"}]
+  forward_to = [prometheus.remote_write.prom.receiver]
+  scrape_interval = "15s"
+}
+
+prometheus.scrape "flink" {
+  targets = [{"__address__" = "olist-flink:9249"}]
+  forward_to = [prometheus.remote_write.prom.receiver]
+  scrape_interval = "15s"
+}
+
+prometheus.scrape "kestra" {
+  targets = [{"__address__" = "olist-kestra:8081"}]
+  metrics_path = "/prometheus"
+  forward_to = [prometheus.remote_write.prom.receiver]
+  scrape_interval = "15s"
+}
+
+prometheus.scrape "podman_exporter" {
+  targets = [{"__address__" = "olist-podman-exporter:9882"}]
+  forward_to = [prometheus.remote_write.prom.receiver]
+  scrape_interval = "15s"
+}

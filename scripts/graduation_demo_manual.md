@@ -32,8 +32,8 @@ This guide provides the exact terminal commands and talking points to manually w
 * **What to say:** "Instead of forcing analysts to move data around, we use Trino. Trino doesn't store data; it federates queries across PostgreSQL, ClickHouse, and Iceberg. Here we will query Trino to aggregate the data on the fly."
 * **What to show:**
   ```powershell
-  # Execute a federated query via Trino CLI (if installed) or simply show the Trino container logs proving it is active
-  podman logs --tail 20 olist-trino
+  # Execute a federated query via Trino CLI (using JAVA_TOOL_OPTIONS="" to bypass the JMX port conflict)
+  podman exec -it -e JAVA_TOOL_OPTIONS="" olist-trino trino --execute "SHOW CATALOGS;"
   ```
 
 ## Step 5: Observability Stack (Grafana LGTM)

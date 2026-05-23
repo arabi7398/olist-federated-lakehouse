@@ -1,0 +1,131 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "title": "CPU Usage by Container",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "rate(podman_container_cpu_system_seconds_total[1m])",
+          "legendFormat": "{{name}}"
+        }
+      ]
+    },
+    {
+      "title": "RAM Usage by Container",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "podman_container_mem_usage_bytes",
+          "legendFormat": "{{name}}"
+        }
+      ]
+    },
+    {
+      "title": "Trino Running Queries",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(trino_execution_QueryManager_RunningQueries_RunningQueries)",
+          "legendFormat": "Running"
+        }
+      ]
+    },
+    {
+      "title": "ClickHouse Running Queries",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 8 },
+      "targets": [
+        {
+          "expr": "ClickHouseMetrics_Query",
+          "legendFormat": "Queries"
+        }
+      ]
+    },
+    {
+      "title": "PeerDB CDC Lag (Postgres Metadata)",
+      "type": "timeseries",
+      "datasource": { "type": "postgres", "uid": "peerdb" },
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "rawSql": "SELECT current_timestamp AS time, slot_name, lag_bytes FROM peerdb_stats.peer_slot_size",
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "title": "Flink Checkpoint Duration",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "targets": [
+        {
+          "expr": "flink_jobmanager_job_checkpointAlignmentTime",
+          "legendFormat": "{{task_name}}"
+        }
+      ]
+    },
+    {
+      "title": "V2 Container Logs",
+      "type": "logs",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "targets": [
+        {
+          "expr": "{container=~\"olist-clickhouse|olist-trino|olist-flink|olist-peerdb|olist-kestra|olist-dbt\"}"
+        }
+      ]
+    },
+    {
+      "title": "Kestra Running Executions",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 22 },
+      "targets": [
+        {
+          "expr": "sum(kestra_execution_running_count_total)",
+          "legendFormat": "Running Executions"
+        }
+      ]
+    },
+    {
+      "title": "Kestra Queue Lag / Pending",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 22 },
+      "targets": [
+        {
+          "expr": "sum(kestra_queue_size)",
+          "legendFormat": "Queue Lag"
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["lakehouse", "v2"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "",
+  "title": "V2 Lakehouse Overview",
+  "uid": "v2-lakehouse-overview",
+  "version": 1
+}
+
+
+
